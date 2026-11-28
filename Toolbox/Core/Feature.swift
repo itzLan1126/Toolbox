@@ -10,8 +10,9 @@ protocol Feature: AnyObject, Observable {
     /// Declaration only, shown on the Features page. Checking/granting lives in `Permissions`.
     var requiredPermissions: [Permission] { get }
     var isOn: Bool { get }
-    func toggle()
-    /// Close the menu panel before toggling (e.g. the feature takes over the screen).
+    /// Does nothing when the feature is already in that state.
+    func setOn(_ on: Bool)
+    /// The menu closes its panel before turning this on (e.g. the feature takes over the screen).
     var closesMenu: Bool { get }
 }
 

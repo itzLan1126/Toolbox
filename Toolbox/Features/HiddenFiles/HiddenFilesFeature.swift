@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Flips Finder's AppleShowAllFiles preference and restarts Finder.
+/// Sets Finder's AppleShowAllFiles preference and restarts Finder.
 @MainActor @Observable
 final class HiddenFilesFeature: Feature {
     let id = "hiddenFiles"
@@ -11,25 +11,28 @@ final class HiddenFilesFeature: Feature {
     private static let key = "AppleShowAllFiles" as CFString
     private static let finder = "com.apple.finder" as CFString
 
-    private(set) var isOn = HiddenFilesFeature.read()
+    /// Bumped to re-render when the preference may have changed; `isOn` itself is always read live.
+    private var revision = 0
+    var isOn: Bool {
+        _ = revision
+        return Self.read()
+    }
 
     init() {
+        // Finder can change it behind our back (⌘⇧. or `defaults`); re-render when a Toolbox window comes forward.
         // ponytail: The observer lives for the lifetime of the registry singleton.
         _ = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.isOn = Self.read()
-            }
+            MainActor.assumeIsolated { self?.revision += 1 }
         }
     }
 
-    func toggle() {
-        let newValue = !Self.read() // re-read in case it was changed elsewhere (e.g. ⌘⇧. or `defaults`)
-        CFPreferencesSetAppValue(Self.key, newValue as CFBoolean, Self.finder)
+    func setOn(_ on: Bool) {
+        guard on != Self.read() else { revision += 1; return }
+        CFPreferencesSetAppValue(Self.key, on as CFBoolean, Self.finder)
         let didSynchronize = CFPreferencesAppSynchronize(Self.finder)
-        isOn = Self.read()
+        revision += 1
         guard didSynchronize else {
             showFailure()
             return

@@ -126,7 +126,7 @@ struct FeaturesSettingsView: View {
 
             Spacer()
 
-            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in feature.toggle() }))
+            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: feature.setOn))
                 .toggleStyle(.switch)
                 .labelsHidden()
 

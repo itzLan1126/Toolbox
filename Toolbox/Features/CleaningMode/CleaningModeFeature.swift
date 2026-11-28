@@ -13,7 +13,9 @@ final class CleaningModeFeature: Feature {
     private var session: CleaningSession?
     var isOn: Bool { session != nil }
 
-    func toggle() {
+    /// Off is the same path as the overlay's Exit button. While on, input is blocked, so Exit is the only way there.
+    func setOn(_ on: Bool) {
+        guard on else { session?.end(); return }
         guard !isOn else { return }
 
         guard Permissions.isGranted(.accessibility) else {

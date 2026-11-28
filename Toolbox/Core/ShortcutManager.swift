@@ -13,7 +13,8 @@ final class ShortcutManager {
 
     static func register(_ feature: any Feature) {
         KeyboardShortcuts.onKeyUp(for: .init(feature.id)) { [weak feature] in
-            feature?.toggle()
+            guard let feature else { return }
+            feature.setOn(!feature.isOn)
         }
     }
 

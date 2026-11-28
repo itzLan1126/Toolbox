@@ -44,9 +44,9 @@ private struct FeatureMenuRow: View {
     let feature: any Feature
 
     var body: some View {
-        MenuRow(systemImage: feature.systemImage, title: feature.title, shortcut: ShortcutManager.shared.label(for: feature.id), action: activate, tint: feature.tint) {
+        MenuRow(systemImage: feature.systemImage, title: feature.title, shortcut: ShortcutManager.shared.label(for: feature.id), action: { activate(!feature.isOn) }, tint: feature.tint) {
             // Clicks land on the whole row; the switch stays reachable for VoiceOver.
-            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in activate() }))
+            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: activate))
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
@@ -54,12 +54,13 @@ private struct FeatureMenuRow: View {
         }
     }
 
-    private func activate() {
-        if feature.closesMenu {
+    /// Only the menu closes itself first; elsewhere `closeMenu()` would close whatever window is key, e.g. Settings.
+    private func activate(_ on: Bool) {
+        if feature.closesMenu && on {
             closeMenu()
-            DispatchQueue.main.async { feature.toggle() }
+            DispatchQueue.main.async { feature.setOn(on) }
         } else {
-            feature.toggle()
+            feature.setOn(on)
         }
     }
 }

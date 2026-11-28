@@ -12,7 +12,8 @@ final class KeepAwakeFeature: Feature {
     private var assertionID: IOPMAssertionID = 0
     private(set) var isOn = false
 
-    func toggle() {
+    func setOn(_ on: Bool) {
+        guard on != isOn else { return }
         if isOn {
             IOPMAssertionRelease(assertionID)
             isOn = false
