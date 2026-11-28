@@ -49,12 +49,7 @@ final class HiddenFilesFeature: Feature {
     }
 
     private func showFailure() {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.icon = AppInfo.icon(badge: ("exclamationmark", .systemOrange))
-        alert.messageText = String(localized: "Couldn't show or hide hidden files")
-        alert.informativeText = String(localized: "Please try again.")
-        alert.runModal()
+        showAlert(badge: ("exclamationmark", .systemOrange), title: String(localized: "Couldn't show or hide hidden files"), message: String(localized: "Please try again."))
     }
 
     private static func read() -> Bool {

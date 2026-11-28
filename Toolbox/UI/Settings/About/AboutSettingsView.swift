@@ -6,7 +6,7 @@ struct AboutSettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(nsImage: AppInfo.icon())
+            Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
             Text("Toolbox")

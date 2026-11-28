@@ -27,12 +27,7 @@ final class CleaningModeFeature: Feature {
             guard let self, self.session === endedSession else { return }
             self.session = nil
         }) else {
-            NSApp.activate()
-            let alert = NSAlert()
-            alert.icon = AppInfo.icon(badge: ("exclamationmark", .systemOrange))
-            alert.messageText = String(localized: "Couldn't start Cleaning Mode")
-            alert.informativeText = String(localized: "Please try again.")
-            alert.runModal()
+            showAlert(badge: ("exclamationmark", .systemOrange), title: String(localized: "Couldn't start Cleaning Mode"), message: String(localized: "Please try again."))
             return
         }
         self.session = session

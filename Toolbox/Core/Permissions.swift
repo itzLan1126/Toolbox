@@ -2,12 +2,19 @@ import AppKit
 import ApplicationServices
 import Observation
 
-enum Permission: String, CaseIterable {
+enum Permission {
     case accessibility
 
     var title: String {
         switch self {
         case .accessibility: String(localized: "Accessibility")
+        }
+    }
+
+    /// SF Symbol badged on the app icon when asking for it.
+    var symbol: String {
+        switch self {
+        case .accessibility: "accessibility"
         }
     }
 }
@@ -38,14 +45,13 @@ enum Permissions {
 
     /// Native alert explaining why the permission is needed.
     static func requestWithAlert(_ permission: Permission, reason: String) {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.icon = AppInfo.icon(badge: ("accessibility", .systemBlue))
-        alert.messageText = String(localized: "Allow \(permission.title) access")
-        alert.informativeText = reason
-        alert.addButton(withTitle: String(localized: "Open System Settings"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        if alert.runModal() == .alertFirstButtonReturn {
+        let response = showAlert(
+            badge: (permission.symbol, .systemBlue),
+            title: String(localized: "Allow \(permission.title) access"),
+            message: reason,
+            buttons: [String(localized: "Open System Settings"), String(localized: "Cancel")]
+        )
+        if response == .alertFirstButtonReturn {
             openSystemSettings(for: permission)
         }
     }
