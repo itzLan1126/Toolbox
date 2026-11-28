@@ -10,12 +10,9 @@ final class CleaningModeFeature: Feature {
     let requiredPermissions: [Permission] = [.accessibility]
     let closesMenu = true
 
-    private(set) var isOn = false
-    @ObservationIgnored private var blocker: InputBlocker?
-    @ObservationIgnored private var overlay: CleaningOverlay?
-    @ObservationIgnored private var permissionObserver: NSObjectProtocol?
+    private var session: CleaningSession?
+    var isOn: Bool { session != nil }
 
-    /// Only starts. The sole way out is the overlay's Exit button.
     func toggle() {
         guard !isOn else { return }
 
@@ -24,8 +21,10 @@ final class CleaningModeFeature: Feature {
             return
         }
 
-        let blocker = InputBlocker { Permissions.recheck() }
-        guard blocker.start() else {
+        guard let session = CleaningSession(onEnd: { [weak self] endedSession in
+            guard let self, self.session === endedSession else { return }
+            self.session = nil
+        }) else {
             NSApp.activate()
             let alert = NSAlert()
             alert.icon = AppInfo.icon(badge: ("exclamationmark", .systemOrange))
@@ -34,32 +33,52 @@ final class CleaningModeFeature: Feature {
             alert.runModal()
             return
         }
-        self.blocker = blocker
+        self.session = session
+    }
+}
 
-        permissionObserver = NotificationCenter.default.addObserver(
+@MainActor
+private final class CleaningSession {
+    private let blocker: InputBlocker
+    private var overlay: CleaningOverlay?
+    private var observers: [NSObjectProtocol] = []
+    private var onEnd: ((CleaningSession) -> Void)?
+
+    init?(onEnd: @escaping (CleaningSession) -> Void) {
+        blocker = InputBlocker { Permissions.recheck() }
+        guard blocker.start() else { return nil }
+        self.onEnd = onEnd
+        overlay = CleaningOverlay { [weak self] in self?.end() }
+
+        let center = NotificationCenter.default
+        let permissionObserver = center.addObserver(
             forName: Permissions.didSettle, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.isOn else { return }
+                guard let self, self.onEnd != nil else { return }
                 if Permissions.isGranted(.accessibility) {
-                    self.blocker?.reenable()
+                    self.blocker.reenable()
                 } else {
-                    self.stop()
+                    self.end()
                 }
             }
         }
-
-        overlay = CleaningOverlay { [weak self] in self?.stop() }
-        isOn = true
+        let screenObserver = center.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.end() }
+        }
+        observers = [permissionObserver, screenObserver]
     }
 
-    private func stop() {
-        blocker?.stop()
-        blocker = nil
+    func end() {
+        guard let onEnd else { return }
+        self.onEnd = nil
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
+        blocker.stop()
         overlay?.close()
         overlay = nil
-        if let permissionObserver { NotificationCenter.default.removeObserver(permissionObserver) }
-        permissionObserver = nil
-        isOn = false
+        onEnd(self)
     }
 }
