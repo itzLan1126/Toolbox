@@ -28,8 +28,17 @@ enum Permissions {
     static func isGranted(_ permission: Permission) -> Bool {
         _ = PermissionMonitor.shared.revision
         return switch permission {
-        case .accessibility: AXIsProcessTrusted()
+        case .accessibility: canUseAccessibility()
         }
+    }
+
+    /// ponytail: `AXIsProcessTrusted()` can keep its first answer for the life of the process, so a revoke or grant
+    /// goes unnoticed until relaunch; a listen-only event tap probe passes even without the permission. A real AX call
+    /// is checked live, so ask the Dock (always running) for its role. Ceiling: without a Dock, falls back to the cached check.
+    private static func canUseAccessibility() -> Bool {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return AXIsProcessTrusted() }
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(AXUIElementCreateApplication(dock.processIdentifier), kAXRoleAttribute as CFString, &role) == .success
     }
 
     static func recheck() {

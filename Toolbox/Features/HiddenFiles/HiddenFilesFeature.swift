@@ -19,7 +19,8 @@ final class HiddenFilesFeature: Feature {
     }
 
     init() {
-        // Finder can change it behind our back (⌘⇧. or `defaults`); re-render when a Toolbox window comes forward.
+        // `defaults write` can change it behind our back; re-render when a Toolbox window comes forward.
+        // Finder's ⌘⇧. only flips the current Finder session and never writes this preference, so it can't be followed.
         // ponytail: The observer lives for the lifetime of the registry singleton.
         _ = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main

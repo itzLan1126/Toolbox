@@ -18,16 +18,12 @@ final class CleaningModeFeature: Feature {
         guard on else { session?.end(); return }
         guard !isOn else { return }
 
-        guard Permissions.isGranted(.accessibility) else {
-            Permissions.requestWithAlert(.accessibility, reason: String(localized: "Cleaning Mode needs it to lock the screen and keyboard."))
-            return
-        }
-
-        guard let session = CleaningSession(onEnd: { [weak self] endedSession in
+        // A failed event tap means the permission is missing, whatever the check said.
+        guard Permissions.isGranted(.accessibility), let session = CleaningSession(onEnd: { [weak self] endedSession in
             guard let self, self.session === endedSession else { return }
             self.session = nil
         }) else {
-            showAlert(badge: ("exclamationmark", .systemOrange), title: String(localized: "Couldn't start Cleaning Mode"), message: String(localized: "Please try again."))
+            Permissions.requestWithAlert(.accessibility, reason: String(localized: "Cleaning Mode needs it to lock the screen and keyboard."))
             return
         }
         self.session = session

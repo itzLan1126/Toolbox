@@ -91,16 +91,6 @@
         }
       }
     },
-    "Couldn't start Cleaning Mode": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法启动清洁模式"
-          }
-        }
-      }
-    },
     "Download and install updates automatically": {
       "localizations": {
         "zh-Hans": {
