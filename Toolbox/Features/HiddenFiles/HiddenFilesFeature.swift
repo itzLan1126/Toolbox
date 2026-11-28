@@ -13,12 +13,45 @@ final class HiddenFilesFeature: Feature {
 
     private(set) var isOn = HiddenFilesFeature.read()
 
+    init() {
+        // ponytail: The observer lives for the lifetime of the registry singleton.
+        _ = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isOn = Self.read()
+            }
+        }
+    }
+
     func toggle() {
         let newValue = !Self.read() // re-read in case it was changed elsewhere (e.g. ⌘⇧. or `defaults`)
         CFPreferencesSetAppValue(Self.key, newValue as CFBoolean, Self.finder)
-        CFPreferencesAppSynchronize(Self.finder)
+        let didSynchronize = CFPreferencesAppSynchronize(Self.finder)
         isOn = Self.read()
-        _ = try? Process.run(URL(fileURLWithPath: "/usr/bin/killall"), arguments: ["Finder"])
+        guard didSynchronize else {
+            showFailure()
+            return
+        }
+
+        do {
+            let process = try Process.run(URL(fileURLWithPath: "/usr/bin/killall"), arguments: ["Finder"])
+            // ponytail: killall is short-lived, so wait here for its exit status.
+            process.waitUntilExit()
+            if process.terminationStatus != 0 { showFailure() }
+        } catch {
+            showFailure()
+        }
+    }
+
+    private func showFailure() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.icon = AppInfo.icon(badge: ("exclamationmark", .systemOrange))
+        alert.messageText = String(localized: "Couldn't show or hide hidden files")
+        alert.informativeText = String(localized: "Please try again.")
+        alert.runModal()
     }
 
     private static func read() -> Bool {

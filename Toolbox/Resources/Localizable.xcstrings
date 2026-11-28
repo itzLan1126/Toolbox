@@ -81,6 +81,16 @@
         }
       }
     },
+    "Couldn't show or hide hidden files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法切换隐藏文件的显示"
+          }
+        }
+      }
+    },
     "Couldn't start Cleaning Mode": {
       "localizations": {
         "zh-Hans": {
