@@ -7,9 +7,6 @@ on:
 permissions:
   contents: write
 
-env:
-  SPARKLE_VERSION: 2.10.1
-
 jobs:
   release:
     runs-on: macos-26
@@ -67,6 +64,8 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
+          SPARKLE_VERSION=$(grep -A2 '^  Sparkle:' project.yml | awk '/exactVersion:/ {print $2}')
+          : "${SPARKLE_VERSION:?Sparkle exactVersion not found in project.yml}"
           curl -sSL "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
           printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/ed25519.key"
           "$RUNNER_TEMP/bin/generate_appcast" \
