@@ -23,7 +23,7 @@ struct AboutSettingsView: View {
                 }
                 .buttonStyle(.bordered)
                 Button("Check for Updates…", action: updater.checkForUpdates)
-                    .disabled(!updater.isConfigured)
+                    .disabled(!updater.canCheckForUpdates)
             }
             .padding(.top, 16)
             Spacer()

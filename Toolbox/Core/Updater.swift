@@ -5,30 +5,57 @@ import SwiftUI
 @MainActor @Observable
 final class Updater {
     @ObservationIgnored private let controller: SPUStandardUpdaterController
+    @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     private var updater: SPUUpdater { controller.updater }
-    let isConfigured: Bool
+
+    private var checksAutomatically = false
+    private var downloadsAutomatically = false
+    private(set) var lastCheck: Date?
+    private(set) var canCheckForUpdates = false
 
     init() {
-        // ponytail: Sparkle errors without an EdDSA key; stay dormant until SUPublicEDKey is set in project.yml.
-        let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
-        isConfigured = !key.isEmpty
-        controller = SPUStandardUpdaterController(startingUpdater: isConfigured, updaterDelegate: nil, userDriverDelegate: nil)
-        automaticallyChecks = controller.updater.automaticallyChecksForUpdates
-        automaticallyDownloads = controller.updater.automaticallyDownloadsUpdates
+        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        observations = [
+            observe(\.automaticallyChecksForUpdates) { [weak self] in
+                self?.checksAutomatically = $0.automaticallyChecksForUpdates
+            },
+            observe(\.automaticallyDownloadsUpdates) { [weak self] in
+                self?.downloadsAutomatically = $0.automaticallyDownloadsUpdates
+            },
+            observe(\.lastUpdateCheckDate) { [weak self] in
+                self?.lastCheck = $0.lastUpdateCheckDate
+            },
+            observe(\.canCheckForUpdates) { [weak self] in
+                self?.canCheckForUpdates = $0.canCheckForUpdates
+            },
+        ]
     }
 
     var automaticallyChecks: Bool {
-        didSet { updater.automaticallyChecksForUpdates = automaticallyChecks }
+        get { checksAutomatically }
+        set { updater.automaticallyChecksForUpdates = newValue }
     }
 
     var automaticallyDownloads: Bool {
-        didSet { updater.automaticallyDownloadsUpdates = automaticallyDownloads }
+        get { downloadsAutomatically }
+        set { updater.automaticallyDownloadsUpdates = newValue }
     }
-
-    var lastCheck: Date? { updater.lastUpdateCheckDate }
 
     func checkForUpdates() {
         NSApp.activate()
         controller.checkForUpdates(nil)
+    }
+
+    private func observe<Value>(
+        _ source: KeyPath<SPUUpdater, Value>,
+        update: @escaping @MainActor @Sendable (SPUUpdater) -> Void
+    ) -> NSKeyValueObservation {
+        updater.observe(source, options: .initial) { updater, _ in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { update(updater) }
+            } else {
+                DispatchQueue.main.async { update(updater) }
+            }
+        }
     }
 }

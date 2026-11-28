@@ -37,7 +37,7 @@ struct GeneralSettingsView: View {
                     }
                     Spacer()
                     Button("Check for Updates…", action: updater.checkForUpdates)
-                        .disabled(!updater.isConfigured)
+                        .disabled(!updater.canCheckForUpdates)
                 }
             }
         }
