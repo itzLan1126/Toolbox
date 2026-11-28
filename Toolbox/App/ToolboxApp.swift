@@ -6,7 +6,7 @@ struct ToolboxApp: App {
     @State private var updater = Updater()
 
     init() {
-        _ = FeatureRegistry.all // registers global shortcuts at launch
+        FeatureRegistry.all.forEach(ShortcutManager.register)
     }
 
     var body: some Scene {

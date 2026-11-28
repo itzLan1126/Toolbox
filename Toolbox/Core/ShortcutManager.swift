@@ -9,15 +9,9 @@ final class ShortcutManager {
     /// Bumped whenever any shortcut changes so labels re-render.
     private var revision = 0
 
-    private init() {
-        // ponytail: library-internal notification name; if it ever changes, labels refresh on next launch only.
-        NotificationCenter.default.addObserver(forName: .init("KeyboardShortcuts_shortcutByNameDidChange"), object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { ShortcutManager.shared.revision += 1 }
-        }
-    }
+    private init() {}
 
     static func register(_ feature: any Feature) {
-        _ = shared
         KeyboardShortcuts.onKeyUp(for: .init(feature.id)) { [weak feature] in
             feature?.toggle()
         }
@@ -31,6 +25,6 @@ final class ShortcutManager {
 
     /// Set / change / clear control for the Shortcuts page.
     static func recorder(for id: String) -> some View {
-        KeyboardShortcuts.Recorder(for: .init(id))
+        KeyboardShortcuts.Recorder(for: .init(id), onChange: { _ in shared.revision += 1 })
     }
 }
