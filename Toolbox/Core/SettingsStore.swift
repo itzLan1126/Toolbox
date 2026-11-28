@@ -55,9 +55,12 @@ final class SettingsStore {
         if shown { hiddenInMenu.remove(id) } else { hiddenInMenu.insert(id) }
     }
 
-    func moveMenuFeatures(from source: IndexSet, to destination: Int) {
+    func moveMenuFeature(_ id: String, onto target: String) {
         var visible = menuFeatures.map(\.id)
-        visible.move(fromOffsets: source, toOffset: destination)
+        guard id != target, let from = visible.firstIndex(of: id),
+              let to = visible.firstIndex(of: target) else { return }
+        visible.remove(at: from)
+        visible.insert(id, at: to)
         menuOrder = visible + hiddenFeatures.map(\.id)
     }
 

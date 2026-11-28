@@ -30,6 +30,10 @@ targets:
         SUFeedURL: https://github.com/itzLan1126/Toolbox/releases/latest/download/appcast.xml
         SUPublicEDKey: "De8l3S4T9Z/O0z3u1C+qfw5PAc8icClt3h5+TLPsmzU="
         SUEnableAutomaticChecks: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.itzlan.Toolbox.feature-id
+            UTTypeConformsTo: [public.data]
+            UTTypeDescription: Toolbox Feature ID
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.itzlan.Toolbox

@@ -27,11 +27,36 @@ final class ToolboxTests: XCTestCase {
         XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "cleaningMode"])
         XCTAssertEqual(store.hiddenFeatures.map(\.id), ["hiddenFiles"])
 
-        store.moveMenuFeatures(from: [1], to: 0)
+        store.moveMenuFeature("cleaningMode", onto: "keepAwake")
         XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
 
         // Persists across launches.
         XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
+    }
+
+    @MainActor func testMoveMenuFeatureMovesUpAndDown() {
+        let suiteName = UUID().uuidString
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+
+        let store = SettingsStore(suiteName: suiteName)
+        store.moveMenuFeature("keepAwake", onto: "cleaningMode")
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["hiddenFiles", "cleaningMode", "keepAwake"])
+
+        store.moveMenuFeature("keepAwake", onto: "hiddenFiles")
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
+    }
+
+    @MainActor func testMoveMenuFeatureIgnoresSelfAndUnknownIDs() {
+        let suiteName = UUID().uuidString
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+
+        let store = SettingsStore(suiteName: suiteName)
+        store.moveMenuFeature("hiddenFiles", onto: "hiddenFiles")
+        store.moveMenuFeature("missing", onto: "cleaningMode")
+        store.moveMenuFeature("keepAwake", onto: "missing")
+
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
+        XCTAssertNil(UserDefaults().persistentDomain(forName: suiteName)?["menuOrder"])
     }
 
     @MainActor func testLanguageUsesSuiteDomain() throws {

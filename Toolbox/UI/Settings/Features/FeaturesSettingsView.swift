@@ -1,8 +1,13 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+private extension UTType {
+    static let featureID = UTType(exportedAs: "com.itzlan.Toolbox.feature-id", conformingTo: .data)
+}
 
 struct FeaturesSettingsView: View {
     @Environment(SettingsStore.self) private var settings
-    /// Id of the row being dragged; set by `onDrag`, read synchronously on drop.
+    /// Drag source for hover highlighting.
     @State private var dragging: String?
     /// Row the dragged one would take the place of; drives the highlight.
     @State private var dropTarget: String?
@@ -17,7 +22,13 @@ struct FeaturesSettingsView: View {
                         .contentShape(Rectangle())
                         .onDrag {
                             dragging = feature.id
-                            return NSItemProvider(object: feature.id as NSString)
+                            let data = Data(feature.id.utf8)
+                            let provider = NSItemProvider()
+                            provider.registerDataRepresentation(forTypeIdentifier: UTType.featureID.identifier, visibility: .ownProcess) { completion in
+                                completion(data, nil)
+                                return nil
+                            }
+                            return provider
                         }
                         .background(GeometryReader { geo in
                             Color.clear.preference(key: RowFrames.self, value: [feature.id: geo.frame(in: .named(Self.space))])
@@ -36,16 +47,12 @@ struct FeaturesSettingsView: View {
         .coordinateSpace(name: Self.space)
         .onPreferenceChange(RowFrames.self) { rowFrames = $0 }
         // One drop zone for the whole page, so gaps and the space above/below the rows count too.
-        .onDrop(of: [.plainText], delegate: ReorderDrop(
+        .onDrop(of: [.featureID], delegate: ReorderDrop(
             hover: { y in
                 let target = y.flatMap(target(at:))
                 if target != dropTarget { withAnimation(.easeOut(duration: 0.12)) { dropTarget = target } }
             },
-            perform: {
-                defer { dragging = nil; dropTarget = nil }
-                guard let dragging, let dropTarget else { return false }
-                return move(dragging, onto: dropTarget)
-            }
+            perform: performDrop
         ))
         .frame(height: 340)
     }
@@ -70,11 +77,19 @@ struct FeaturesSettingsView: View {
         return to == from ? nil : to
     }
 
-    /// `Form` ignores `.onMove`, so rows drag/drop their id manually; drops `id` into `target`'s slot.
-    private func move(_ id: String, onto target: String) -> Bool {
-        let ids = settings.menuFeatures.map(\.id)
-        guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target), from != to else { return false }
-        withAnimation { settings.moveMenuFeatures(from: IndexSet(integer: from), to: to > from ? to + 1 : to) }
+    /// `dragging` (set by `onDrag`) only picks the target slot; the moved id comes from the drop's own payload.
+    private func performDrop(info: DropInfo) -> Bool {
+        defer { dragging = nil; dropTarget = nil }
+        guard let target = target(at: info.location.y),
+              let provider = info.itemProviders(for: [.featureID]).first else { return false }
+
+        let settings = settings
+        provider.loadDataRepresentation(forTypeIdentifier: UTType.featureID.identifier) { data, error in
+            guard error == nil, let data, let id = String(data: data, encoding: .utf8) else { return }
+            DispatchQueue.main.async {
+                withAnimation { settings.moveMenuFeature(id, onto: target) }
+            }
+        }
         return true
     }
 
@@ -144,15 +159,15 @@ private struct RowFrames: PreferenceKey {
 
 /// Proposes `.move` so the cursor shows no "+" copy badge (`dropDestination` always proposes copy).
 private struct ReorderDrop: DropDelegate {
-    let hover: (CGFloat?) -> Void
-    let perform: () -> Bool
+    let hover: @MainActor (CGFloat?) -> Void
+    let perform: @MainActor (DropInfo) -> Bool
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
         hover(info.location.y)
         return DropProposal(operation: .move)
     }
     func dropExited(info: DropInfo) { hover(nil) }
-    func performDrop(info: DropInfo) -> Bool { perform() }
+    func performDrop(info: DropInfo) -> Bool { perform(info) }
 }
 
 #Preview {
