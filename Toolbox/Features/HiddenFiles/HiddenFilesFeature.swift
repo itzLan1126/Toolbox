@@ -28,8 +28,8 @@ final class HiddenFilesFeature: Feature {
         }
     }
 
+    /// Always re-applies, so retrying after a failed Finder restart restarts it again.
     func setOn(_ on: Bool) {
-        guard on != Self.read() else { revision += 1; return }
         CFPreferencesSetAppValue(Self.key, on as CFBoolean, Self.finder)
         let didSynchronize = CFPreferencesAppSynchronize(Self.finder)
         revision += 1
@@ -38,14 +38,8 @@ final class HiddenFilesFeature: Feature {
             return
         }
 
-        do {
-            let process = try Process.run(URL(fileURLWithPath: "/usr/bin/killall"), arguments: ["Finder"])
-            // ponytail: killall is short-lived, so wait here for its exit status.
-            process.waitUntilExit()
-            if process.terminationStatus != 0 { showFailure() }
-        } catch {
-            showFailure()
-        }
+        // killall's exit status is ignored: it fails only when Finder isn't running, and Finder reads the value at launch.
+        if (try? Process.run(URL(fileURLWithPath: "/usr/bin/killall"), arguments: ["Finder"])) == nil { showFailure() }
     }
 
     private func showFailure() {

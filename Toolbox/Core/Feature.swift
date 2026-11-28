@@ -10,7 +10,7 @@ protocol Feature: AnyObject, Observable {
     /// Declaration only, shown on the Features page. Checking/granting lives in `Permissions`.
     var requiredPermissions: [Permission] { get }
     var isOn: Bool { get }
-    /// Does nothing when the feature is already in that state.
+    /// Calling it with the current state must be harmless.
     func setOn(_ on: Bool)
     /// The menu closes its panel before turning this on (e.g. the feature takes over the screen).
     var closesMenu: Bool { get }
