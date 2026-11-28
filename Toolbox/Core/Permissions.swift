@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Observation
 
 enum Permission: String, CaseIterable {
     case accessibility
@@ -14,13 +15,18 @@ enum Permission: String, CaseIterable {
 /// Checks permissions and guides the user to grant them. Never prompts on its own.
 @MainActor
 enum Permissions {
-    /// Fires when any app's accessibility trust changes.
-    static let accessibilityChanged = Notification.Name("com.apple.accessibility.api")
+    /// Posted on the main thread once trust has settled after a change; read `isGranted` again.
+    static let didSettle = Notification.Name("Permissions.didSettle")
 
     static func isGranted(_ permission: Permission) -> Bool {
-        switch permission {
+        _ = PermissionMonitor.shared.revision
+        return switch permission {
         case .accessibility: AXIsProcessTrusted()
         }
+    }
+
+    static func recheck() {
+        PermissionMonitor.shared.schedule()
     }
 
     static func openSystemSettings(for permission: Permission) {
@@ -42,5 +48,41 @@ enum Permissions {
         if alert.runModal() == .alertFirstButtonReturn {
             openSystemSettings(for: permission)
         }
+    }
+}
+
+@MainActor @Observable
+private final class PermissionMonitor {
+    static let shared = PermissionMonitor()
+
+    private(set) var revision = 0
+    @ObservationIgnored private var pendingCheck: DispatchWorkItem?
+
+    private init() {
+        let onChange: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.schedule() }
+        }
+        // These observers live for the lifetime of the singleton.
+        _ = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main, using: onChange
+        )
+        _ = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: onChange
+        )
+    }
+
+    func schedule() {
+        pendingCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pendingCheck = nil
+                self.revision += 1
+                NotificationCenter.default.post(name: Permissions.didSettle, object: nil)
+            }
+        }
+        pendingCheck = check
+        // Accessibility trust can lag behind the system notification.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: check)
     }
 }

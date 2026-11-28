@@ -2,8 +2,6 @@ import SwiftUI
 
 struct FeaturesSettingsView: View {
     @Environment(SettingsStore.self) private var settings
-    /// Bumped to re-read permission state, which isn't observable.
-    @State private var permissionCheck = 0
     /// Id of the row being dragged; set by `onDrag`, read synchronously on drop.
     @State private var dragging: String?
     /// Row the dragged one would take the place of; drives the highlight.
@@ -50,13 +48,6 @@ struct FeaturesSettingsView: View {
             }
         ))
         .frame(height: 340)
-        .id(permissionCheck)
-        .onReceive(DistributedNotificationCenter.default().publisher(for: Permissions.accessibilityChanged).delay(for: .milliseconds(500), scheduler: RunLoop.main)) { _ in
-            permissionCheck += 1
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            permissionCheck += 1
-        }
     }
 
     private static let space = "features"

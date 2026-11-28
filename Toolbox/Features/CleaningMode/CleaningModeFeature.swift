@@ -24,7 +24,7 @@ final class CleaningModeFeature: Feature {
             return
         }
 
-        let blocker = InputBlocker { [weak self] in self?.verifyPermission() }
+        let blocker = InputBlocker { Permissions.recheck() }
         guard blocker.start() else {
             NSApp.activate()
             let alert = NSAlert()
@@ -36,10 +36,17 @@ final class CleaningModeFeature: Feature {
         }
         self.blocker = blocker
 
-        permissionObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Permissions.accessibilityChanged, object: nil, queue: .main
+        permissionObserver = NotificationCenter.default.addObserver(
+            forName: Permissions.didSettle, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.verifyPermission() }
+            MainActor.assumeIsolated {
+                guard let self, self.isOn else { return }
+                if Permissions.isGranted(.accessibility) {
+                    self.blocker?.reenable()
+                } else {
+                    self.stop()
+                }
+            }
         }
 
         overlay = CleaningOverlay { [weak self] in self?.stop() }
@@ -51,20 +58,8 @@ final class CleaningModeFeature: Feature {
         blocker = nil
         overlay?.close()
         overlay = nil
-        if let permissionObserver { DistributedNotificationCenter.default().removeObserver(permissionObserver) }
+        if let permissionObserver { NotificationCenter.default.removeObserver(permissionObserver) }
         permissionObserver = nil
         isOn = false
-    }
-
-    /// Trust flips slightly after the notification fires, so re-check after a beat.
-    private func verifyPermission() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, isOn else { return }
-            if Permissions.isGranted(.accessibility) {
-                blocker?.reenable()
-            } else {
-                stop()
-            }
-        }
     }
 }
