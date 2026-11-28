@@ -5,7 +5,7 @@ import ServiceManagement
 /// App preferences shared by the menu bar and the Settings window.
 @MainActor @Observable
 final class SettingsStore {
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     private var hiddenInMenu: Set<String> {
         didSet { defaults.set(Array(hiddenInMenu), forKey: "hiddenInMenu") }
@@ -30,11 +30,15 @@ final class SettingsStore {
     /// True once the picked language differs from the running one, i.e. a restart is pending.
     var languageNeedsRestart: Bool { language != launchLanguage }
 
-    init() {
+    /// `suiteName` isolates tests from the app's real preferences; `nil` uses the app's own domain.
+    init(suiteName: String? = nil) {
+        let defaults = suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        self.defaults = defaults
         hiddenInMenu = Set(defaults.stringArray(forKey: "hiddenInMenu") ?? [])
         menuOrder = defaults.stringArray(forKey: "menuOrder") ?? []
-        // Read the app's own domain only; `defaults.stringArray` would fall through to the system's list.
-        let saved = (defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first
+        // Read only the persistent domain to avoid falling through to the system's language list.
+        let domainName = suiteName ?? Bundle.main.bundleIdentifier ?? ""
+        let saved = (defaults.persistentDomain(forName: domainName)?["AppleLanguages"] as? [String])?.first
         language = saved
         launchLanguage = saved
     }

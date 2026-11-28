@@ -17,12 +17,10 @@ final class ToolboxTests: XCTestCase {
     }
 
     @MainActor func testMenuVisibilityAndOrder() {
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: "hiddenInMenu")
-        defaults.removeObject(forKey: "menuOrder")
-        defer { defaults.removeObject(forKey: "hiddenInMenu"); defaults.removeObject(forKey: "menuOrder") }
+        let suiteName = UUID().uuidString
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
 
-        let store = SettingsStore()
+        let store = SettingsStore(suiteName: suiteName)
         XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
 
         store.setShownInMenu("hiddenFiles", false)
@@ -33,7 +31,22 @@ final class ToolboxTests: XCTestCase {
         XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
 
         // Persists across launches.
-        XCTAssertEqual(SettingsStore().menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
+        XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
+    }
+
+    @MainActor func testLanguageUsesSuiteDomain() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = SettingsStore(suiteName: suiteName)
+        XCTAssertNil(store.language)
+
+        store.language = "fr"
+        XCTAssertEqual(SettingsStore(suiteName: suiteName).language, "fr")
+
+        store.language = nil
+        XCTAssertNil(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"])
     }
 
     func testReorderTargetCoversGapsAndOutside() {
