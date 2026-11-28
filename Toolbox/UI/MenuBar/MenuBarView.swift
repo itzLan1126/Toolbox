@@ -36,7 +36,7 @@ struct MenuBarView: View {
 }
 
 /// The panel is the key window while it's open.
-@MainActor func closeMenu() {
+@MainActor private func closeMenu() {
     NSApp.keyWindow?.close()
 }
 
