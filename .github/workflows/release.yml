@@ -43,6 +43,12 @@ jobs:
             build
           lipo -archs build/dd/Build/Products/Release/Toolbox.app/Contents/MacOS/Toolbox
 
+      - name: Drop Sparkle languages the app doesn't ship
+        run: |
+          # Before codesign, which seals the remaining resources. Base is English; zh_CN serves zh-Hans.
+          find build/dd/Build/Products/Release/Toolbox.app/Contents/Frameworks/Sparkle.framework/Versions/B/Resources \
+            -maxdepth 1 -name '*.lproj' ! -name Base.lproj ! -name zh_CN.lproj -exec rm -rf {} +
+
       - name: Codesign
         env:
           CODE_SIGN_IDENTITY: ${{ secrets.CODE_SIGN_IDENTITY }}
@@ -56,7 +62,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist stage
           cp -R build/dd/Build/Products/Release/Toolbox.app stage/
-          create-dmg --volname Toolbox --window-size 540 300 --icon-size 96 \
+          create-dmg --volname Toolbox --format ULMO --window-size 540 300 --icon-size 96 \
             --icon Toolbox.app 140 130 --app-drop-link 400 130 \
             "dist/Toolbox-$VERSION.dmg" stage/
 

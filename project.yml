@@ -50,6 +50,10 @@ targets:
         Release:
           ONLY_ACTIVE_ARCH: NO
           ARCHS: "arm64 x86_64"
+          SWIFT_OPTIMIZATION_LEVEL: -Osize
+          DEAD_CODE_STRIPPING: YES
+          # Without it `xcodebuild build` never strips, so the symbol table ships; archive/install turn it on anyway.
+          DEPLOYMENT_POSTPROCESSING: YES
   ToolboxTests:
     type: bundle.unit-test
     platform: macOS
