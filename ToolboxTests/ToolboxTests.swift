@@ -74,6 +74,31 @@ final class ToolboxTests: XCTestCase {
         XCTAssertNil(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"])
     }
 
+    @MainActor func testPermissionIsCachedUntilRefreshed() {
+        var granted = false
+        var probes = 0
+        let monitor = PermissionMonitor { probes += 1; return granted }
+        XCTAssertFalse(monitor.accessibilityGranted)
+
+        granted = true
+        XCTAssertFalse(monitor.accessibilityGranted) // reading never asks the system
+        XCTAssertEqual(probes, 1)
+
+        monitor.refresh()
+        XCTAssertTrue(monitor.accessibilityGranted)
+        XCTAssertEqual(probes, 2)
+    }
+
+    @MainActor func testPermissionCacheIsFreshWhenSettled() {
+        var granted = true
+        let monitor = PermissionMonitor { granted }
+        granted = false
+        // Other monitors may settle too; wait for one where this monitor already saw the revoke.
+        expectation(forNotification: Permissions.didSettle, object: nil) { _ in !monitor.accessibilityGranted }
+        monitor.schedule()
+        waitForExpectations(timeout: 2)
+    }
+
     func testReorderTargetCoversGapsAndOutside() {
         // Rows at y 0-40, 50-90, 100-140 with 10pt gaps.
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }

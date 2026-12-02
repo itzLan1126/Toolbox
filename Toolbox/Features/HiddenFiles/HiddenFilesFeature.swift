@@ -11,12 +11,8 @@ final class HiddenFilesFeature: Feature {
     private static let key = "AppleShowAllFiles" as CFString
     private static let finder = "com.apple.finder" as CFString
 
-    /// Bumped to re-render when the preference may have changed; `isOn` itself is always read live.
-    private var revision = 0
-    var isOn: Bool {
-        _ = revision
-        return Self.read()
-    }
+    /// Re-read only when the preference may have changed: reading syncs Finder's preferences, too slow for every render.
+    private(set) var isOn = HiddenFilesFeature.read()
 
     init() {
         // `defaults write` can change it behind our back; re-render when a Toolbox window comes forward.
@@ -25,7 +21,7 @@ final class HiddenFilesFeature: Feature {
         _ = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.revision += 1 }
+            MainActor.assumeIsolated { self?.isOn = Self.read() }
         }
     }
 
@@ -33,14 +29,16 @@ final class HiddenFilesFeature: Feature {
     func setOn(_ on: Bool) {
         CFPreferencesSetAppValue(Self.key, on as CFBoolean, Self.finder)
         let didSynchronize = CFPreferencesAppSynchronize(Self.finder)
-        revision += 1
+        isOn = Self.read()
         guard didSynchronize else {
             showFailure()
             return
         }
 
-        // killall's exit status is ignored: it fails only when Finder isn't running, and Finder reads the value at launch.
-        if (try? Process.run(URL(fileURLWithPath: "/usr/bin/killall"), arguments: ["Finder"])) == nil { showFailure() }
+        // SIGTERM like `killall Finder`, so Finder relaunches. No Finder running (or already gone) is fine: it reads the value at launch.
+        let restarted = NSRunningApplication.runningApplications(withBundleIdentifier: Self.finder as String)
+            .allSatisfy { kill($0.processIdentifier, SIGTERM) == 0 || errno == ESRCH }
+        if !restarted { showFailure() }
     }
 
     private func showFailure() {

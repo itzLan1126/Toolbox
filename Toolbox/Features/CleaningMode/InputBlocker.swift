@@ -63,6 +63,9 @@ final class InputBlocker {
     /// Pointer movement and left clicks only, so the Exit button stays reachable.
     /// Keyboard, scroll, gestures, right/other clicks and media keys are swallowed.
     nonisolated static func allows(_ type: CGEventType) -> Bool {
-        [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged].contains(type)
+        switch type {
+        case .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged: true
+        default: false
+        }
     }
 }
