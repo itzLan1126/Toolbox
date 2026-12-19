@@ -99,6 +99,23 @@ final class ToolboxTests: XCTestCase {
         waitForExpectations(timeout: 2)
     }
 
+    @MainActor func testHiddenFilesShortcutTogglesExternallyChangedPreference() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let key = "AppleShowAllFiles"
+
+        for cached in [true, false] {
+            defaults.set(cached, forKey: key)
+            let feature: any Feature = HiddenFilesFeature(finder: suiteName as CFString)
+
+            defaults.set(!cached, forKey: key)
+            XCTAssertEqual(feature.isOn, cached) // No window gained focus to refresh the display.
+            feature.toggle()
+            XCTAssertEqual(defaults.bool(forKey: key), cached)
+        }
+    }
+
     func testReorderTargetCoversGapsAndOutside() {
         // Rows at y 0-40, 50-90, 100-140 with 10pt gaps.
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }
