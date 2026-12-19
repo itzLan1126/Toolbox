@@ -74,6 +74,50 @@ final class ToolboxTests: XCTestCase {
         XCTAssertNil(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"])
     }
 
+    @MainActor func testPermissionIsCachedUntilRefreshed() {
+        var granted = false
+        var probes = 0
+        let monitor = PermissionMonitor { probes += 1; return granted }
+        XCTAssertFalse(monitor.accessibilityGranted)
+
+        granted = true
+        XCTAssertFalse(monitor.accessibilityGranted) // reading never asks the system
+        XCTAssertEqual(probes, 1)
+
+        monitor.refresh()
+        XCTAssertTrue(monitor.accessibilityGranted)
+        XCTAssertEqual(probes, 2)
+    }
+
+    @MainActor func testPermissionCacheIsFreshWhenSettled() {
+        var granted = true
+        let monitor = PermissionMonitor { granted }
+        granted = false
+        // Other monitors may settle too; wait for one where this monitor already saw the revoke.
+        expectation(forNotification: Permissions.didSettle, object: nil) { _ in
+            MainActor.assumeIsolated { !monitor.accessibilityGranted }
+        }
+        monitor.schedule()
+        waitForExpectations(timeout: 2)
+    }
+
+    @MainActor func testHiddenFilesShortcutTogglesExternallyChangedPreference() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let key = "AppleShowAllFiles"
+
+        for cached in [true, false] {
+            defaults.set(cached, forKey: key)
+            let feature: any Feature = HiddenFilesFeature(finder: suiteName as CFString)
+
+            defaults.set(!cached, forKey: key)
+            XCTAssertEqual(feature.isOn, cached) // No window gained focus to refresh the display.
+            feature.toggle()
+            XCTAssertEqual(defaults.bool(forKey: key), cached)
+        }
+    }
+
     func testReorderTargetCoversGapsAndOutside() {
         // Rows at y 0-40, 50-90, 100-140 with 10pt gaps.
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }

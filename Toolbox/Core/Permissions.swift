@@ -25,20 +25,17 @@ enum Permissions {
     /// Posted on the main thread once trust has settled after a change; read `isGranted` again.
     static let didSettle = Notification.Name("Permissions.didSettle")
 
+    /// Cached, so view bodies can call it freely. Refreshed at launch, on app activation and after trust changes.
     static func isGranted(_ permission: Permission) -> Bool {
-        _ = PermissionMonitor.shared.revision
-        return switch permission {
-        case .accessibility: canUseAccessibility()
+        switch permission {
+        case .accessibility: PermissionMonitor.shared.accessibilityGranted
         }
     }
 
-    /// ponytail: `AXIsProcessTrusted()` can keep its first answer for the life of the process, so a revoke or grant
-    /// goes unnoticed until relaunch; a listen-only event tap probe passes even without the permission. A real AX call
-    /// is checked live, so ask the Dock (always running) for its role. Ceiling: without a Dock, falls back to the cached check.
-    private static func canUseAccessibility() -> Bool {
-        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return AXIsProcessTrusted() }
-        var role: CFTypeRef?
-        return AXUIElementCopyAttributeValue(AXUIElementCreateApplication(dock.processIdentifier), kAXRoleAttribute as CFString, &role) == .success
+    /// Asks the system now and updates the cache. Use right before acting on the answer.
+    static func checkNow(_ permission: Permission) -> Bool {
+        PermissionMonitor.shared.refresh()
+        return isGranted(permission)
     }
 
     static func recheck() {
@@ -67,13 +64,16 @@ enum Permissions {
 }
 
 @MainActor @Observable
-private final class PermissionMonitor {
-    static let shared = PermissionMonitor()
+final class PermissionMonitor {
+    static let shared = PermissionMonitor(probe: canUseAccessibility)
 
-    private(set) var revision = 0
+    private(set) var accessibilityGranted: Bool
+    @ObservationIgnored private let probe: () -> Bool
     @ObservationIgnored private var pendingCheck: DispatchWorkItem?
 
-    private init() {
+    init(probe: @escaping () -> Bool) {
+        self.probe = probe
+        accessibilityGranted = probe()
         let onChange: @Sendable (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated { self?.schedule() }
         }
@@ -86,18 +86,34 @@ private final class PermissionMonitor {
         )
     }
 
+    /// Only writes on change, so views reading the cache don't re-render for nothing.
+    func refresh() {
+        let granted = probe()
+        if granted != accessibilityGranted { accessibilityGranted = granted }
+    }
+
     func schedule() {
         pendingCheck?.cancel()
         let check = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.pendingCheck = nil
-                self.revision += 1
+                self.refresh()
                 NotificationCenter.default.post(name: Permissions.didSettle, object: nil)
             }
         }
         pendingCheck = check
         // Accessibility trust can lag behind the system notification.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: check)
+    }
+
+    /// ponytail: `AXIsProcessTrusted()` can keep its first answer for the life of the process, so a revoke or grant
+    /// goes unnoticed until relaunch; a listen-only event tap probe passes even without the permission. A real AX call
+    /// is checked live, so ask the Dock (always running) for its role. Ceiling: without a Dock, falls back to the cached check.
+    /// It's a synchronous Mach IPC to the Dock, so callers go through the cache instead of calling it per render.
+    nonisolated private static func canUseAccessibility() -> Bool {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return AXIsProcessTrusted() }
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(AXUIElementCreateApplication(dock.processIdentifier), kAXRoleAttribute as CFString, &role) == .success
     }
 }

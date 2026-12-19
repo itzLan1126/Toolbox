@@ -19,7 +19,7 @@ final class CleaningModeFeature: Feature {
         guard !isOn else { return }
 
         // A failed event tap means the permission is missing, whatever the check said.
-        guard Permissions.isGranted(.accessibility), let session = CleaningSession(onEnd: { [weak self] endedSession in
+        guard Permissions.checkNow(.accessibility), let session = CleaningSession(onEnd: { [weak self] endedSession in
             guard let self, self.session === endedSession else { return }
             self.session = nil
         }) else {

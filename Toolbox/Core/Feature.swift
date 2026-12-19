@@ -12,6 +12,8 @@ protocol Feature: AnyObject, Observable {
     var isOn: Bool { get }
     /// Calling it with the current state must be harmless.
     func setOn(_ on: Bool)
+    /// Shortcuts invert the current state, which may differ from the displayed value.
+    func toggle()
     /// The menu closes its panel before turning this on (e.g. the feature takes over the screen).
     var closesMenu: Bool { get }
 }
@@ -19,4 +21,5 @@ protocol Feature: AnyObject, Observable {
 extension Feature {
     var requiredPermissions: [Permission] { [] }
     var closesMenu: Bool { false }
+    func toggle() { setOn(!isOn) }
 }
