@@ -94,7 +94,9 @@ final class ToolboxTests: XCTestCase {
         let monitor = PermissionMonitor { granted }
         granted = false
         // Other monitors may settle too; wait for one where this monitor already saw the revoke.
-        expectation(forNotification: Permissions.didSettle, object: nil) { _ in !monitor.accessibilityGranted }
+        expectation(forNotification: Permissions.didSettle, object: nil) { _ in
+            MainActor.assumeIsolated { !monitor.accessibilityGranted }
+        }
         monitor.schedule()
         waitForExpectations(timeout: 2)
     }
