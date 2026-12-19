@@ -90,7 +90,8 @@ private struct MenuRow<Accessory: View>: View {
             .padding(.horizontal, 9)
             .frame(height: 30)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 6).fill(isHovered ? Color.primary.opacity(0.08) : .clear))
+            // ponytail: concentric with the panel window — measured ~16pt window radius (macOS 26) minus the 5pt panel padding; re-measure if the system radius changes
+            .background(RoundedRectangle(cornerRadius: 11).fill(isHovered ? Color.primary.opacity(0.08) : .clear))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
