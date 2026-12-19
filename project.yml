@@ -67,6 +67,7 @@ targets:
 schemes:
   Toolbox:
     build:
+      buildArchitectures: useTargetSettings
       targets:
         Toolbox: all
     test:
