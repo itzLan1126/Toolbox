@@ -9,21 +9,40 @@ final class KeepAwakeFeature: Feature {
     let systemImage = "sun.max.fill"
     let tint = Color.orange
 
-    private var assertionID: IOPMAssertionID = 0
-    private(set) var isOn = false
+    private let defaults: UserDefaults
+    private let createAssertion: () -> IOPMAssertionID?
+    private var assertionID: IOPMAssertionID?
+    var isOn: Bool { assertionID != nil }
+
+    init(defaults: UserDefaults = .standard,
+         createAssertion: @escaping () -> IOPMAssertionID? = KeepAwakeFeature.requestAssertion) {
+        self.defaults = defaults
+        self.createAssertion = createAssertion
+        if defaults.bool(forKey: id) {
+            assertionID = createAssertion()
+        }
+    }
 
     func setOn(_ on: Bool) {
         guard on != isOn else { return }
-        if isOn {
-            IOPMAssertionRelease(assertionID)
-            isOn = false
+        if let assertionID {
+            guard IOPMAssertionRelease(assertionID) == kIOReturnSuccess else { return }
+            self.assertionID = nil
         } else {
-            isOn = IOPMAssertionCreateWithName(
-                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-                IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                "Toolbox Keep Awake" as CFString,
-                &assertionID
-            ) == kIOReturnSuccess
+            guard let id = createAssertion() else { return }
+            assertionID = id
         }
+        defaults.set(on, forKey: id)
+    }
+
+    private nonisolated static func requestAssertion() -> IOPMAssertionID? {
+        var id: IOPMAssertionID = 0
+        let result = IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Toolbox Keep Awake" as CFString,
+            &id
+        )
+        return result == kIOReturnSuccess ? id : nil
     }
 }
