@@ -3,6 +3,39 @@ import XCTest
 @testable import Toolbox
 
 final class ToolboxTests: XCTestCase {
+    @MainActor func testKeepAwakeRestoresLastSwitchState() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let first = KeepAwakeFeature(defaults: defaults)
+        defer { first.setOn(false) }
+        XCTAssertFalse(first.isOn)
+        first.toggle()
+        XCTAssertTrue(first.isOn)
+
+        let restored = KeepAwakeFeature(defaults: defaults)
+        XCTAssertTrue(restored.isOn)
+        restored.setOn(false)
+        XCTAssertFalse(restored.isOn)
+        let next = KeepAwakeFeature(defaults: defaults)
+        defer { next.setOn(false) }
+        XCTAssertFalse(next.isOn)
+    }
+
+    @MainActor func testKeepAwakeRetriesFailedRestoreOnNextLaunch() throws {
+        let suiteName = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: "keepAwake")
+
+        let failed = KeepAwakeFeature(defaults: defaults, createAssertion: { nil })
+        XCTAssertFalse(failed.isOn)
+        let retry = KeepAwakeFeature(defaults: defaults)
+        defer { retry.setOn(false) }
+        XCTAssertTrue(retry.isOn)
+    }
+
     func testCleaningModeOnlyLetsPointerAndLeftClickThrough() {
         for type: CGEventType in [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged] {
             XCTAssertTrue(InputBlocker.allows(type), "\(type.rawValue)")
