@@ -60,13 +60,15 @@ jobs:
           codesign --force --deep --sign "$CODE_SIGN_IDENTITY" build/dd/Build/Products/Release/Toolbox.app
           codesign --verify --deep --strict build/dd/Build/Products/Release/Toolbox.app
 
-      - name: Create DMG and checksum
+      - name: Create DMG
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist stage
           cp -R build/dd/Build/Products/Release/Toolbox.app stage/
-          create-dmg --volname Toolbox --format ULMO --window-size 540 300 --icon-size 96 \
-            --icon Toolbox.app 140 130 --app-drop-link 400 130 \
+          create-dmg --volname Toolbox --format ULMO --background .github/img/DMG.tiff \
+            --volicon stage/Toolbox.app/Contents/Resources/AppIcon.icns \
+            --window-size 600 380 --icon-size 96 --text-size 13 \
+            --icon Toolbox.app 165 138 --hide-extension Toolbox.app --app-drop-link 435 138 \
             "dist/Toolbox-$VERSION.dmg" stage/
 
       - name: Generate Sparkle appcast
