@@ -75,15 +75,17 @@ private struct MenuRow<Accessory: View>: View {
     @State private var isHovered = false
 
     var body: some View {
+        let highlightedText = Color(nsColor: .selectedMenuItemTextColor)
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: systemImage)
-                    .foregroundStyle(tint)
+                    .foregroundStyle(isHovered ? highlightedText : tint)
                     .frame(width: 16)
                 Text(title)
+                    .foregroundStyle(isHovered ? highlightedText : .primary)
                 Spacer()
                 if let shortcut {
-                    Text(shortcut).foregroundStyle(.secondary)
+                    Text(shortcut).foregroundStyle(isHovered ? highlightedText : .secondary)
                 }
                 accessory
             }
@@ -91,7 +93,7 @@ private struct MenuRow<Accessory: View>: View {
             .frame(height: 30)
             .contentShape(Rectangle())
             // ponytail: concentric with the panel window — measured ~16pt window radius (macOS 26) minus the 5pt panel padding; re-measure if the system radius changes
-            .background(RoundedRectangle(cornerRadius: 11).fill(isHovered ? Color.primary.opacity(0.08) : .clear))
+            .background(RoundedRectangle(cornerRadius: 11).fill(isHovered ? Color(nsColor: .controlAccentColor) : .clear))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
