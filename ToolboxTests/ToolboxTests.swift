@@ -49,6 +49,25 @@ final class ToolboxTests: XCTestCase {
         }
     }
 
+    func testCleaningModeBlocksMovementInScreenCorners() {
+        // A second display to the left, so its coordinates are negative.
+        let displays = [CGRect(x: 0, y: 0, width: 1600, height: 1200), CGRect(x: -1000, y: 200, width: 1000, height: 800)]
+        let blocks = { (type: CGEventType, x: CGFloat, y: CGFloat) in
+            InputBlocker.triggersHotCorner(type, at: CGPoint(x: x, y: y), displays: displays)
+        }
+        for (x, y): (CGFloat, CGFloat) in [(0, 0), (1599, 0), (0, 1199), (1599.9, 1199.9), (7, 7),
+                                          (-1000, 200), (-1, 200), (-1000, 999), (-1, 999)] {
+            XCTAssertTrue(blocks(.mouseMoved, x, y), "\(x), \(y)")
+            XCTAssertTrue(blocks(.leftMouseDragged, x, y), "\(x), \(y)")
+            XCTAssertFalse(blocks(.leftMouseDown, x, y), "\(x), \(y)")
+            XCTAssertFalse(blocks(.leftMouseUp, x, y), "\(x), \(y)")
+        }
+        // Center, edges away from corners, and just outside the margin.
+        for (x, y): (CGFloat, CGFloat) in [(800, 600), (800, 0), (0, 600), (1599, 600), (8, 8), (-500, 200)] {
+            XCTAssertFalse(blocks(.mouseMoved, x, y), "\(x), \(y)")
+        }
+    }
+
     @MainActor func testMenuVisibilityAndOrder() {
         let suiteName = UUID().uuidString
         defer { UserDefaults().removePersistentDomain(forName: suiteName) }
