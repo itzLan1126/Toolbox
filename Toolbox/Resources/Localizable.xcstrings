@@ -351,6 +351,16 @@
         }
       }
     },
+    "This shortcut is already used by “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此快捷键已用于“%@”。"
+          }
+        }
+      }
+    },
     "Updates": {
       "localizations": {
         "zh-Hans": {
