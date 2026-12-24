@@ -21,10 +21,16 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: NSMenuDelegate
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.items = settings.menuFeatures.map(featureItem)
+        updateMenu(with: settings.menuFeatures)
+    }
+
+    @discardableResult
+    func updateMenu(with features: [any Feature]) -> NSMenu {
+        menu.items = features.map(featureItem)
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         addCommand(String(localized: "Settings…"), key: ",", target: self, action: #selector(openSettings))
         addCommand(String(localized: "Quit Toolbox"), key: "q", target: NSApp, action: #selector(NSApplication.terminate))
+        return menu
     }
 
     func menuWillOpen(_ menu: NSMenu) {

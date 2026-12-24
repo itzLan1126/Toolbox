@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/img/icon.png" width="160" alt="Toolbox icon">
+  <img src=".github/img/icon.png" height="160" alt="Toolbox icon">
 </p>
 
 # Toolbox
@@ -9,7 +9,7 @@
 A menu bar toolbox for macOS.
 
 <p align="center">
-  <img src=".github/img/en/menu-bar-panel.png" width="350" alt="Toolbox menu bar panel">
+  <img src=".github/img/en/menu-bar-panel.png" height="220" alt="Toolbox menu bar panel">
 </p>
 
 ## Features
@@ -24,7 +24,7 @@ Also:
 - Choose which features appear in the menu bar and drag to reorder them, in **Settings → Features**
 
 <p align="center">
-  <img src=".github/img/en/settings-features.png" width="450" alt="Features settings">
+  <img src=".github/img/en/settings-features.png" height="380" alt="Features settings">
 </p>
 
 ## Install

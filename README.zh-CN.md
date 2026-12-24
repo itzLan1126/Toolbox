@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/img/icon.png" width="160" alt="Toolbox 图标">
+  <img src=".github/img/icon.png" height="160" alt="Toolbox 图标">
 </p>
 
 # Toolbox
@@ -9,7 +9,7 @@
 一款 macOS 菜单栏工具箱。
 
 <p align="center">
-  <img src=".github/img/zh-CN/menu-bar-panel.png" width="384" alt="Toolbox 菜单栏面板">
+  <img src=".github/img/zh-CN/menu-bar-panel.png" height="220" alt="Toolbox 菜单栏面板">
 </p>
 
 ## 功能
@@ -24,7 +24,7 @@
 - 选择哪些功能显示在菜单栏，并拖动调整顺序（**设置 → 功能**）
 
 <p align="center">
-  <img src=".github/img/zh-CN/settings-features.png" width="450" alt="功能设置">
+  <img src=".github/img/zh-CN/settings-features.png" height="380" alt="功能设置">
 </p>
 
 ## 安装
