@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct ToolboxApp: App {
-    @State private var settings = SettingsStore()
+    @NSApplicationDelegateAdaptor private var menuBar: MenuBarController
     @State private var updater = Updater()
 
     init() {
@@ -10,15 +10,9 @@ struct ToolboxApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("Toolbox", image: "MenuBarIcon") {
-            MenuBarView()
-                .environment(settings)
-        }
-        .menuBarExtraStyle(.window)
-
         Settings {
             SettingsView()
-                .environment(settings)
+                .environment(menuBar.settings)
                 .environment(updater)
         }
     }
