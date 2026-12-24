@@ -1,4 +1,6 @@
 import CoreGraphics
+import KeyboardShortcuts
+import SwiftUI
 import XCTest
 @testable import Toolbox
 
@@ -170,6 +172,22 @@ final class ToolboxTests: XCTestCase {
         }
     }
 
+    @MainActor func testShortcutUsedByAnotherFeatureIsFound() {
+        // Unique ids, because KeyboardShortcuts always stores in the standard defaults.
+        let first = StubFeature(), second = StubFeature()
+        let features: [any Feature] = [first, second]
+        let shortcut = KeyboardShortcuts.Shortcut(.k, modifiers: [.command, .option, .control])
+        let owner = { (id: String) in ShortcutManager.feature(using: shortcut, besides: id, in: features)?.id }
+        defer { KeyboardShortcuts.setShortcut(nil, for: .init(first.id)) }
+
+        XCTAssertNil(owner(second.id))
+        KeyboardShortcuts.setShortcut(shortcut, for: .init(first.id))
+        XCTAssertEqual(owner(second.id), first.id)
+        XCTAssertNil(owner(first.id)) // Recording its own shortcut again is fine.
+        KeyboardShortcuts.setShortcut(.init(.j, modifiers: [.command, .option, .control]), for: .init(first.id))
+        XCTAssertNil(owner(second.id))
+    }
+
     func testReorderTargetCoversGapsAndOutside() {
         // Rows at y 0-40, 50-90, 100-140 with 10pt gaps.
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }
@@ -182,4 +200,14 @@ final class ToolboxTests: XCTestCase {
         XCTAssertEqual(target(105, 0), 2) // down onto row 2
         XCTAssertEqual(target(300, 0), 2) // below everything
     }
+}
+
+@MainActor @Observable
+private final class StubFeature: Feature {
+    let id = UUID().uuidString
+    let title = "Stub"
+    let systemImage = "circle"
+    let tint = Color.gray
+    let isOn = false
+    func setOn(_ on: Bool) {}
 }
