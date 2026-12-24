@@ -2,11 +2,14 @@ import CoreGraphics
 import Foundation
 
 /// A session event tap that swallows everything except single-finger pointer movement and left clicks.
+/// Movement in screen corners is swallowed too, so hot corners don't fire behind the overlay.
 /// Exists only while Cleaning Mode is running.
 @MainActor
 final class InputBlocker {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
+    /// Fixed for the session: Cleaning Mode ends when the screen layout changes.
+    private let displays = InputBlocker.activeDisplayBounds()
     private let onDisabledByUser: () -> Void
 
     init(onDisabledByUser: @escaping () -> Void) {
@@ -56,7 +59,8 @@ final class InputBlocker {
             onDisabledByUser()
             return nil
         default:
-            return Self.allows(type) ? Unmanaged.passUnretained(event) : nil
+            guard Self.allows(type), !Self.triggersHotCorner(type, at: event.location, displays: displays) else { return nil }
+            return Unmanaged.passUnretained(event)
         }
     }
 
@@ -67,5 +71,24 @@ final class InputBlocker {
         case .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged: true
         default: false
         }
+    }
+
+    /// Clicks stay allowed in corners: dropping a mouse-up would leave the button pressed.
+    nonisolated static func triggersHotCorner(_ type: CGEventType, at point: CGPoint, displays: [CGRect]) -> Bool {
+        guard type == .mouseMoved || type == .leftMouseDragged else { return false }
+        let margin: CGFloat = 8
+        return displays.contains { display in
+            display.contains(point)
+                && min(point.x - display.minX, display.maxX - point.x) < margin
+                && min(point.y - display.minY, display.maxY - point.y) < margin
+        }
+    }
+
+    private static func activeDisplayBounds() -> [CGRect] {
+        var count: UInt32 = 0
+        CGGetActiveDisplayList(0, nil, &count)
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        CGGetActiveDisplayList(count, &ids, &count)
+        return ids.prefix(Int(count)).map(CGDisplayBounds)
     }
 }
