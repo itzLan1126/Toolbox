@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import ServiceManagement
 
@@ -41,6 +41,13 @@ final class SettingsStore {
         let saved = (defaults.persistentDomain(forName: domainName)?["AppleLanguages"] as? [String])?.first
         language = saved
         launchLanguage = saved
+        // System Settings can remove the login item behind our back; re-read when a Toolbox window comes forward.
+        // The observer lives as long as the app, like this store.
+        _ = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshLaunchAtLogin() }
+        }
     }
 
     /// Features in the user's order; ones never ordered keep registry order at the end.
@@ -65,12 +72,22 @@ final class SettingsStore {
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
         do {
-            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            if enabled {
+                try service.register()
+            } else if service.status != .notFound {
+                // `.notFound` means it was already removed in System Settings; unregistering would throw.
+                try service.unregister()
+            }
             launchAtLoginError = nil
         } catch {
             launchAtLoginError = error.localizedDescription
         }
+        refreshLaunchAtLogin()
+    }
+
+    private func refreshLaunchAtLogin() {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

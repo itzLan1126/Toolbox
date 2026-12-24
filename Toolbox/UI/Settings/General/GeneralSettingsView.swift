@@ -42,7 +42,8 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 315)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: 315, alignment: .top)
     }
 }
 
