@@ -41,10 +41,10 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             build
-          binary=build/dd/Build/Products/Release/Toolbox.app/Contents/MacOS/Toolbox
-          lipo -archs "$binary"
-          lipo "$binary" -verify_arch arm64
-          lipo "$binary" -verify_arch x86_64
+          macos=build/dd/Build/Products/Release/Toolbox.app/Contents/MacOS
+          lipo -archs "$macos/Toolbox"
+          lipo "$macos/Toolbox" -verify_arch arm64
+          lipo "$macos/Toolbox" -verify_arch x86_64
 
       - name: Drop Sparkle languages the app doesn't ship
         run: |
@@ -56,9 +56,24 @@ jobs:
         env:
           CODE_SIGN_IDENTITY: ${{ secrets.CODE_SIGN_IDENTITY }}
         run: |
+          set -eo pipefail
+          cert=$(security find-certificate -p "$RUNNER_TEMP/signing.keychain-db" | openssl x509 -outform DER | shasum -a 1 | cut -d' ' -f1)
+          [[ "$cert" =~ ^[0-9a-f]{40}$ ]]
           # Same certificate every release so Accessibility permission survives updates.
-          codesign --force --deep --sign "$CODE_SIGN_IDENTITY" build/dd/Build/Products/Release/Toolbox.app
-          codesign --verify --deep --strict build/dd/Build/Products/Release/Toolbox.app
+          app=build/dd/Build/Products/Release/Toolbox.app
+          app_id=$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")
+          helper="$app/Contents/MacOS/Helper"
+          helper_id=$(plutil -extract Label raw "$app/Contents/Library/LaunchDaemons/$app_id.Helper.plist")
+          codesign --force --deep --sign "$CODE_SIGN_IDENTITY" "$app/Contents/Frameworks/Sparkle.framework"
+          [[ "$helper_id" == "$app_id.Helper" ]]
+          codesign --force --options runtime --identifier "$helper_id" --sign "$CODE_SIGN_IDENTITY" "$helper"
+          codesign --verify --strict --all-architectures "-R=identifier \"$helper_id\" and certificate leaf = H\"$cert\"" "$helper"
+          lipo "$helper" -verify_arch arm64
+          lipo "$helper" -verify_arch x86_64
+          codesign --force --options runtime --entitlements Toolbox/Resources/Toolbox.entitlements --sign "$CODE_SIGN_IDENTITY" "$app"
+          codesign --verify --deep --strict "-R=certificate leaf = H\"$cert\"" "$app"
+          codesign -dv "$app" 2>&1 | grep -Fx "Identifier=$app_id"
+          codesign -dv "$helper" 2>&1 | grep -Fx "Identifier=$helper_id"
 
       - name: Create DMG
         run: |

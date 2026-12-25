@@ -3,7 +3,8 @@ import SwiftUI
 /// Hosts a SwiftUI row in an `NSMenuItem` and handles clicks and Return/Space, which menus leave to custom views.
 final class MenuRowView: NSView {
     private let highlight = MenuHighlight()
-    private let action: () -> Void
+    /// `nil` for rows with a submenu, which the menu itself opens.
+    private let action: (() -> Void)?
 
     var isHighlighted: Bool {
         get { highlight.isOn }
@@ -13,7 +14,7 @@ final class MenuRowView: NSView {
         }
     }
 
-    init(_ row: some View, action: @escaping () -> Void) {
+    init(_ row: some View, action: (() -> Void)? = nil) {
         self.action = action
         super.init(frame: .zero)
         let host = NSHostingView(rootView: row.modifier(MenuRowStyle(highlight: highlight)))
@@ -34,11 +35,11 @@ final class MenuRowView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { action() }
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
     }
 
     override func keyDown(with event: NSEvent) {
-        if ["\r", "\u{3}", " "].contains(event.characters) { action() } else { super.keyDown(with: event) }
+        if let action, ["\r", "\u{3}", " "].contains(event.characters) { action() } else { super.keyDown(with: event) }
     }
 }
 
@@ -72,26 +73,53 @@ private struct MenuRowStyle: ViewModifier {
 }
 
 struct FeatureMenuRow: View {
-    let feature: any Feature
+    let feature: any ToggleFeature
     let action: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: feature.systemImage)
-                .foregroundStyle(feature.tint)
-                .frame(width: 18)
-                .accessibilityHidden(true)
-            Text(feature.title)
-                .accessibilityHidden(true)
-            Spacer(minLength: 16)
-            if let shortcut = ShortcutManager.shared.label(for: feature.id) {
-                Text(shortcut).foregroundStyle(.secondary)
-            }
+            FeatureMenuLabel(feature: feature, shortcut: ShortcutManager.shared.label(for: feature.id))
             // Clicks land on the whole row; only VoiceOver presses the switch itself.
             Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in action() }))
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
+        }
+    }
+}
+
+struct SelectionMenuRow: View {
+    let feature: any SelectionFeature
+
+    var body: some View {
+        HStack(spacing: 8) {
+            FeatureMenuLabel(feature: feature, shortcut: ShortcutManager.shared.label(for: feature.id))
+            Group {
+                Text(feature.current.title).font(.subheadline)
+                Image(systemName: "chevron.right").font(.caption)
+            }
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(feature.title)
+        .accessibilityValue(feature.current.title)
+    }
+}
+
+private struct FeatureMenuLabel: View {
+    let feature: any Feature
+    let shortcut: String?
+
+    var body: some View {
+        Image(systemName: feature.systemImage)
+            .foregroundStyle(feature.tint)
+            .frame(width: 18)
+            .accessibilityHidden(true)
+        Text(feature.title)
+            .accessibilityHidden(true)
+        Spacer(minLength: 16)
+        if let shortcut {
+            Text(shortcut).foregroundStyle(.secondary)
         }
     }
 }

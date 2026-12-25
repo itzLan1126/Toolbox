@@ -11,9 +11,15 @@ final class ShortcutManager {
 
     private init() {}
 
-    static func register(_ feature: any Feature) {
-        KeyboardShortcuts.onKeyUp(for: .init(feature.id)) { [weak feature] in
-            feature?.toggle()
+    static func register(showPicker: @escaping (any SelectionFeature) -> Void) {
+        for feature in FeatureRegistry.all {
+            let name = KeyboardShortcuts.Name(feature.id)
+            switch feature.control {
+            case .toggle(let toggle):
+                KeyboardShortcuts.onKeyUp(for: name) { [weak toggle] in toggle?.toggle() }
+            case .selection(let selection):
+                KeyboardShortcuts.onKeyUp(for: name) { showPicker(selection) }
+            }
         }
     }
 

@@ -109,26 +109,31 @@ struct FeaturesSettingsView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(feature.title)
+                if let awake = feature as? KeepAwakeFeature, awake.needsBackgroundApproval {
+                    permissionPrompt(String(localized: "Background Activity")) { awake.openApprovalSettings() }
+                        .disabled(awake.isApplying)
+                }
                 let missing = feature.requiredPermissions.filter { !Permissions.isGranted($0) }
                 ForEach(missing, id: \.self) { permission in
-                    HStack(spacing: 8) {
-                        Label("Needs \(permission.title)", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(.orange.opacity(0.15)))
-                        Button("Open System Settings") { Permissions.openSystemSettings(for: permission) }
-                            .controlSize(.small)
-                    }
+                    permissionPrompt(permission.title) { Permissions.openSystemSettings(for: permission) }
                 }
             }
 
             Spacer()
 
-            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: feature.setOn))
-                .toggleStyle(.switch)
-                .labelsHidden()
+            switch feature.control {
+            case .selection(let selection):
+                if let awake = selection as? KeepAwakeFeature, awake.isWaiting {
+                    Button("Cancel") { awake.select(.never) }
+                        .disabled(awake.isApplying)
+                } else {
+                    picker(selection)
+                }
+            case .toggle(let toggle):
+                Toggle(toggle.title, isOn: Binding(get: { toggle.isOn }, set: toggle.setOn))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
 
             Image(systemName: isTarget ? "arrow.up.arrow.down" : "line.3.horizontal")
                 .foregroundStyle(isTarget ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
@@ -143,6 +148,34 @@ struct FeaturesSettingsView: View {
                     .padding(-5)
             }
         }
+    }
+
+    private func permissionPrompt(_ title: String, open: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Label("Needs \(title)", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(RoundedRectangle(cornerRadius: 4).fill(.orange.opacity(0.15)))
+            Button("Open System Settings", action: open)
+                .controlSize(.small)
+        }
+    }
+
+    /// Picker types vary by feature.
+    private func picker(_ feature: some SelectionFeature) -> AnyView {
+        AnyView(
+            Picker(feature.title, selection: Binding(get: { feature.current }, set: { option in
+                // Dismiss the picker before showing the alert.
+                DispatchQueue.main.async { feature.select(option) }
+            })) {
+                ForEach(feature.options, id: \.self) { Text($0.title) }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .disabled(feature.isApplying)
+        )
     }
 
     private func placeholder(_ text: LocalizedStringKey) -> some View {

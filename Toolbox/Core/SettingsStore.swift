@@ -5,6 +5,13 @@ import ServiceManagement
 /// App preferences shared by the menu bar and the Settings window.
 @MainActor @Observable
 final class SettingsStore {
+    #if DEBUG
+    static let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        || ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    #else
+    static let isTesting = false
+    #endif
+    static let appDefaults = isTesting ? UserDefaults(suiteName: "Toolbox.tests")! : UserDefaults.standard
     private let defaults: UserDefaults
 
     private var hiddenInMenu: Set<String> {
@@ -32,7 +39,7 @@ final class SettingsStore {
 
     /// `suiteName` isolates tests from the app's real preferences; `nil` uses the app's own domain.
     init(suiteName: String? = nil) {
-        let defaults = suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        let defaults = suiteName.flatMap(UserDefaults.init(suiteName:)) ?? Self.appDefaults
         self.defaults = defaults
         hiddenInMenu = Set(defaults.stringArray(forKey: "hiddenInMenu") ?? [])
         menuOrder = defaults.stringArray(forKey: "menuOrder") ?? []

@@ -14,9 +14,10 @@ A menu bar toolbox for macOS.
 
 ## Features
 
-- **Keep Awake**: prevents your Mac from sleeping automatically.
+- **Keep Display On**: keeps your screen from turning off on its own.
 - **Show Hidden Files**: shows hidden files in Finder.
 - **Cleaning Mode**: locks the screen and keyboard so you can clean your Mac. Click Exit to unlock.
+- **Keep Awake**: keeps your Mac running while the display turns off, even with your MacBook closed.
 
 Also:
 
@@ -44,7 +45,7 @@ Download the DMG from [Releases](https://github.com/itzLan1126/Toolbox/releases/
 
 ### Why does it ask for Accessibility permission?
 
-Only Cleaning Mode needs it, to lock the screen and keyboard. Toolbox asks only when you first turn on Cleaning Mode. Other features need no permissions.
+Only Cleaning Mode needs it, to lock the screen and keyboard. Toolbox asks only the first time you turn on Cleaning Mode. Keep Awake on a MacBook asks separately for permission to run in the background.
 
 ### Do I have to grant Accessibility again after an update?
 
@@ -52,11 +53,15 @@ No. Every release is signed with the same certificate, so macOS keeps the permis
 
 ### Does Keep Awake work when I close my MacBook?
 
-No. It only stops your Mac from sleeping on its own; closing your MacBook still puts it to sleep. Quitting Toolbox also turns it off.
+Yes.
+
+If prompted after choosing Always or Plugged In, click Open System Settings and turn on the app named in the prompt in the background activity list, under General → Login Items & Extensions (Login Items on macOS 14). Your choice applies automatically; if it doesn’t, reopen the Toolbox menu. You don’t need to add a login item.
+
+If an update replaces the helper, macOS may require approval again. Approve when prompted, and Keep Awake resumes automatically.
 
 ### How do I uninstall?
 
-First turn off Show Hidden Files (otherwise Finder keeps showing hidden files) and Launch at Login. Then quit Toolbox and move it to the Trash.
+First set Keep Awake to Off (so macOS removes its background task), then turn off Show Hidden Files (otherwise Finder keeps showing hidden files) and Launch at Login. Quit Toolbox and move it to the Trash.
 
 ## Development
 
@@ -67,6 +72,8 @@ brew install xcodegen
 xcodegen generate
 open Toolbox.xcodeproj
 ```
+
+CI builds use ad hoc signing. Local builds use the certificate set in `Config/Signing.local.xcconfig`; make sure Git ignores this file.
 
 Run the tests with ⌘U in Xcode, or from the command line:
 

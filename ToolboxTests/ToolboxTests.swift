@@ -5,35 +5,46 @@ import XCTest
 @testable import Toolbox
 
 final class ToolboxTests: XCTestCase {
-    @MainActor func testKeepAwakeRestoresLastSwitchState() throws {
+    @MainActor func testRegisteredControlsUseTheirOwnFeature() {
+        for feature in FeatureRegistry.all {
+            switch feature.control {
+            case .toggle(let toggle):
+                XCTAssertTrue(toggle === feature)
+            case .selection(let selection):
+                XCTAssertTrue(selection === feature)
+            }
+        }
+    }
+
+    @MainActor func testKeepDisplayOnRestoresLastSwitchState() throws {
         let suiteName = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let first = KeepAwakeFeature(defaults: defaults)
+        let first = KeepDisplayOnFeature(defaults: defaults)
         defer { first.setOn(false) }
         XCTAssertFalse(first.isOn)
         first.toggle()
         XCTAssertTrue(first.isOn)
 
-        let restored = KeepAwakeFeature(defaults: defaults)
+        let restored = KeepDisplayOnFeature(defaults: defaults)
         XCTAssertTrue(restored.isOn)
         restored.setOn(false)
         XCTAssertFalse(restored.isOn)
-        let next = KeepAwakeFeature(defaults: defaults)
+        let next = KeepDisplayOnFeature(defaults: defaults)
         defer { next.setOn(false) }
         XCTAssertFalse(next.isOn)
     }
 
-    @MainActor func testKeepAwakeRetriesFailedRestoreOnNextLaunch() throws {
+    @MainActor func testKeepDisplayOnRetriesFailedRestoreOnNextLaunch() throws {
         let suiteName = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set(true, forKey: "keepAwake")
+        defaults.set(true, forKey: "keepDisplayOn")
 
-        let failed = KeepAwakeFeature(defaults: defaults, createAssertion: { nil })
+        let failed = KeepDisplayOnFeature(defaults: defaults, createAssertion: { nil })
         XCTAssertFalse(failed.isOn)
-        let retry = KeepAwakeFeature(defaults: defaults)
+        let retry = KeepDisplayOnFeature(defaults: defaults)
         defer { retry.setOn(false) }
         XCTAssertTrue(retry.isOn)
     }
@@ -75,17 +86,17 @@ final class ToolboxTests: XCTestCase {
         defer { UserDefaults().removePersistentDomain(forName: suiteName) }
 
         let store = SettingsStore(suiteName: suiteName)
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
 
         store.setShownInMenu("hiddenFiles", false)
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "cleaningMode"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "cleaningMode", "keepAwake"])
         XCTAssertEqual(store.hiddenFeatures.map(\.id), ["hiddenFiles"])
 
-        store.moveMenuFeature("cleaningMode", onto: "keepAwake")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
+        store.moveMenuFeature("cleaningMode", onto: "keepDisplayOn")
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake"])
 
         // Persists across launches.
-        XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepAwake"])
+        XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake"])
     }
 
     @MainActor func testMoveMenuFeatureMovesUpAndDown() {
@@ -93,11 +104,11 @@ final class ToolboxTests: XCTestCase {
         defer { UserDefaults().removePersistentDomain(forName: suiteName) }
 
         let store = SettingsStore(suiteName: suiteName)
-        store.moveMenuFeature("keepAwake", onto: "cleaningMode")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["hiddenFiles", "cleaningMode", "keepAwake"])
+        store.moveMenuFeature("keepAwake", onto: "keepDisplayOn")
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "keepDisplayOn", "hiddenFiles", "cleaningMode"])
 
-        store.moveMenuFeature("keepAwake", onto: "hiddenFiles")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
+        store.moveMenuFeature("keepAwake", onto: "cleaningMode")
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
     }
 
     @MainActor func testMoveMenuFeatureIgnoresSelfAndUnknownIDs() {
@@ -109,7 +120,7 @@ final class ToolboxTests: XCTestCase {
         store.moveMenuFeature("missing", onto: "cleaningMode")
         store.moveMenuFeature("keepAwake", onto: "missing")
 
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "hiddenFiles", "cleaningMode"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
         XCTAssertNil(UserDefaults().persistentDomain(forName: suiteName)?["menuOrder"])
     }
 
@@ -163,7 +174,7 @@ final class ToolboxTests: XCTestCase {
 
         for cached in [true, false] {
             defaults.set(cached, forKey: key)
-            let feature: any Feature = HiddenFilesFeature(finder: suiteName as CFString)
+            let feature: any ToggleFeature = HiddenFilesFeature(finder: suiteName as CFString)
 
             defaults.set(!cached, forKey: key)
             XCTAssertEqual(feature.isOn, cached) // No window gained focus to refresh the display.
@@ -203,7 +214,7 @@ final class ToolboxTests: XCTestCase {
 }
 
 @MainActor @Observable
-private final class StubFeature: Feature {
+private final class StubFeature: ToggleFeature {
     let id = UUID().uuidString
     let title = "Stub"
     let systemImage = "circle"

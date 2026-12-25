@@ -9,14 +9,21 @@ struct GeneralSettingsView: View {
         @Bindable var settings = settings
         Form {
             Section {
-                Picker(selection: $settings.language) {
-                    Text("System Default").tag(String?.none)
-                    Text("English").tag(String?("en"))
-                    Text("简体中文").tag(String?("zh-Hans"))
+                LabeledContent {
+                    Picker("Language", selection: $settings.language) {
+                        Text("System Default").tag(String?.none)
+                        Text("English").tag(String?("en"))
+                        Text("简体中文").tag(String?("zh-Hans"))
+                    }
+                    .labelsHidden()
                 } label: {
                     Text("Language")
                     if settings.languageNeedsRestart {
-                        Text("Takes effect after restart.")
+                        HStack(spacing: 8) {
+                            Text("Takes effect after restart.")
+                            Button("Restart Now", action: AppInfo.relaunch)
+                                .controlSize(.small)
+                        }
                     }
                 }
                 Toggle("Launch at login", isOn: Binding(get: { settings.launchAtLogin }, set: settings.setLaunchAtLogin))

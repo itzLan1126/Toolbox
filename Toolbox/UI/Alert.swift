@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 
 /// Native alert showing the app icon with a status badge. Returns the button the user clicked.
 @MainActor @discardableResult
@@ -10,6 +10,31 @@ func showAlert(badge: (symbol: String, color: NSColor), title: String, message: 
     alert.informativeText = message
     buttons.forEach { alert.addButton(withTitle: $0) }
     return alert.runModal()
+}
+
+/// A spinner in its own window, for work the user can't cancel. The caller closes it.
+@MainActor
+func makeProgressPanel(_ title: String) -> NSPanel {
+    let content = NSHostingController(rootView: HStack(spacing: 10) {
+        ProgressView().controlSize(.small)
+        Text(title)
+    }
+    .padding(.horizontal, 28)
+    .padding(.vertical, 20)
+    .fixedSize())
+    content.safeAreaRegions = []
+    let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: true)
+    panel.contentViewController = content
+    panel.setContentSize(content.view.fittingSize)
+    panel.title = title
+    panel.titleVisibility = .hidden
+    panel.titlebarAppearsTransparent = true
+    panel.level = .modalPanel
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    panel.center()
+    panel.orderFrontRegardless()
+    return panel
 }
 
 @MainActor
