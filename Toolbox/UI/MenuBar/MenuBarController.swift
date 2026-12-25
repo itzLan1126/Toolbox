@@ -86,13 +86,17 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
               let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) else { return }
         appMenu.performActionForItem(at: index)
-        // LSUIElement apps aren't activated automatically, and activate() is only a request
-        // on macOS 14+, so activate after the window exists and push it to the front.
+        // Activation is only a request on macOS 14+ and is refused when ⌘, chose the item, so order the window front regardless.
         DispatchQueue.main.async {
-            NSApp.activate()
             // ponytail: matches SwiftUI's private Settings window identifier; update if SwiftUI renames it
-            NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }?
-                .makeKeyAndOrderFront(nil)
+            guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }) else { return }
+            if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }), window.screen != screen {
+                let area = screen.visibleFrame
+                window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
         }
     }
 }
