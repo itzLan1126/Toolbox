@@ -68,6 +68,8 @@ xcodegen generate
 open Toolbox.xcodeproj
 ```
 
+云端编译使用 ad-hoc 签名。本地编译使用 `Config/Signing.local.xcconfig` 中设置的证书，确保该文件被 Git 忽略。
+
 在 Xcode 中按 ⌘U 运行测试，或在命令行运行：
 
 ```sh

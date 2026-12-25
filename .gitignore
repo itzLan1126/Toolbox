@@ -1,5 +1,7 @@
 *.xcodeproj
 /Toolbox/Resources/Info.plist
+/Toolbox/Resources/Toolbox.entitlements
 build/
 DerivedData/
 .DS_Store
+/Config/Signing.local.xcconfig

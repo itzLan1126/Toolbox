@@ -68,6 +68,8 @@ xcodegen generate
 open Toolbox.xcodeproj
 ```
 
+CI builds use ad hoc signing. Local builds use the certificate set in `Config/Signing.local.xcconfig`; make sure Git ignores this file.
+
 Run the tests with ⌘U in Xcode, or from the command line:
 
 ```sh
