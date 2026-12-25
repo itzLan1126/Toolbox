@@ -6,7 +6,8 @@ out=build/readme
 mkdir -p "$out/en.lproj"
 xcrun xcstringstool compile Toolbox/Resources/Localizable.xcstrings -o "$out"
 sources=()
-for file in Toolbox/Core/*.swift Toolbox/Features/*/*.swift Toolbox/UI/Alert.swift Toolbox/UI/MenuBar/*.swift; do
+for file in Toolbox/Core/*.swift Toolbox/Features/*/*.swift Toolbox/UI/Alert.swift Toolbox/UI/MenuBar/*.swift \
+    Helper/HelperProtocol.swift Helper/SleepControl.swift; do
     case "$file" in
         Toolbox/Core/ShortcutManager.swift|Toolbox/Core/Updater.swift) continue ;;
     esac

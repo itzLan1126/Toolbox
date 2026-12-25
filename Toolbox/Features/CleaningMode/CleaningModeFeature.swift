@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Blocks keyboard/trackpad input behind a full-screen overlay until the user clicks Exit.
 @MainActor @Observable
-final class CleaningModeFeature: Feature {
+final class CleaningModeFeature: ToggleFeature {
     let id = "cleaningMode"
     let title = String(localized: "Cleaning Mode")
     let systemImage = "sparkles"

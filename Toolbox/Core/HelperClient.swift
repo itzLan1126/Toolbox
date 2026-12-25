@@ -57,6 +57,14 @@ final class HelperClient {
     private var connection: NSXPCConnection?
     var isApproved: Bool { service.status == .enabled }
     var awaitingApproval: Bool { service.status == .requiresApproval }
+
+    /// Unregistering hides the user's approval, so remember the last known answer.
+    func checkApproval() -> Bool {
+        if isApproved { defaults.set(true, forKey: "helperApproved") }
+        else if awaitingApproval { defaults.set(false, forKey: "helperApproved") }
+        return defaults.bool(forKey: "helperApproved")
+    }
+
     private(set) var appliedSleep = SleepCommand.stop
     var onDisconnect: (() -> Void)?
 

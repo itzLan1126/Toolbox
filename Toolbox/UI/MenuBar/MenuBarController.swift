@@ -1,3 +1,4 @@
+import notify
 import SwiftUI
 
 /// The status item and its menu: one row per visible feature, then Settings and Quit.
@@ -7,6 +8,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let menu = NSMenu()
     private let keyWindowHolder = KeyWindowHolder()
+    private var isPickerOpen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -16,6 +18,33 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         self.statusItem = statusItem
+
+        guard !SettingsStore.isTesting else { return }
+        FeatureRegistry.keepAwake.restore()
+        // Undocumented; without it, approval still refreshes on activation and menu opening.
+        var token: Int32 = 0
+        notify_register_dispatch("com.apple.backgroundtaskmanagement.changed", &token, .main) { _ in
+            MainActor.assumeIsolated { FeatureRegistry.keepAwake.resumeAfterApproval() }
+        }
+        ShortcutManager.register { [weak self] in self?.showPicker(for: $0) }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        FeatureRegistry.keepAwake.resumeAfterApproval()
+    }
+
+    /// Opens a selection feature's options under the status item, replacing the main menu if it's open.
+    func showPicker(for feature: any SelectionFeature) {
+        guard !isPickerOpen, !feature.isApplying, let button = statusItem?.button else { return }
+        isPickerOpen = true
+        menu.cancelTracking()
+        DispatchQueue.main.async { [self] in
+            keyWindowHolder.makeKeyAndOrderFront(nil)
+            SelectionMenu(feature, showsTitle: true)
+                .popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 5), in: button)
+            keyWindowHolder.orderOut(nil)
+            isPickerOpen = false
+        }
     }
 
     // MARK: NSMenuDelegate
@@ -34,6 +63,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        FeatureRegistry.keepAwake.resumeAfterApproval()
         keyWindowHolder.makeKeyAndOrderFront(nil)
     }
 
@@ -50,6 +80,20 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Items
 
     private func featureItem(_ feature: any Feature) -> NSMenuItem {
+        switch feature.control {
+        case .toggle(let toggle): toggleItem(toggle)
+        case .selection(let selection): selectionItem(selection)
+        }
+    }
+
+    private func selectionItem(_ feature: any SelectionFeature) -> NSMenuItem {
+        let item = NSMenuItem(title: feature.title, action: nil, keyEquivalent: "")
+        item.view = MenuRowView(SelectionMenuRow(feature: feature))
+        item.submenu = SelectionMenu(feature)
+        return item
+    }
+
+    private func toggleItem(_ feature: any ToggleFeature) -> NSMenuItem {
         let item = NSMenuItem(title: feature.title, action: nil, keyEquivalent: "")
         let action = { [menu] in
             let on = !feature.isOn

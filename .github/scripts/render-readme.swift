@@ -5,17 +5,18 @@ import ScreenCaptureKit
 // The standalone renderer has no global shortcuts or access to the app's preferences.
 struct ShortcutManager {
     static let shared = ShortcutManager()
+    static func register(showPicker: @escaping (any SelectionFeature) -> Void) {}
     func label(for id: String) -> String? { nil }
 }
 
-@MainActor final class PreviewFeature: Feature {
+@MainActor final class PreviewFeature: ToggleFeature {
     let source: any Feature
     init(_ source: any Feature) { self.source = source }
     var id: String { source.id }
     var title: String { source.title }
     var systemImage: String { source.systemImage }
     var tint: Color { source.tint }
-    var isOn: Bool { id == "keepAwake" }
+    var isOn: Bool { id == "keepDisplayOn" }
     func setOn(_ on: Bool) {}
 }
 
@@ -147,7 +148,9 @@ final class PreviewWindow: NSPanel, NSMenuDelegate {
 
     static func render() throws {
         let controller = MenuBarController()
-        let features = controller.settings.menuFeatures.map(PreviewFeature.init)
+        let features = controller.settings.menuFeatures.map { feature -> any Feature in
+            if case .toggle = feature.control { PreviewFeature(feature) } else { feature }
+        }
         let menu = controller.updateMenu(with: features)
         menu.autoenablesItems = false
         let wallpaperPath = ".github/scripts/wallpaper.jpg"

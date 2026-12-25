@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sets Finder's AppleShowAllFiles preference and restarts Finder.
 @MainActor @Observable
-final class HiddenFilesFeature: Feature {
+final class HiddenFilesFeature: ToggleFeature {
     let id = "hiddenFiles"
     let title = String(localized: "Show Hidden Files")
     let systemImage = "eye.fill"
