@@ -19,7 +19,6 @@ struct ShortcutsSettingsView: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(minHeight: 195, alignment: .top)
     }
 }
 
