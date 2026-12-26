@@ -4,10 +4,11 @@ import Foundation
 @MainActor
 enum FeatureRegistry {
     static let keepAwake = KeepAwakeFeature(defaults: SettingsStore.appDefaults)
-    static let all: [any Feature] = [
+    static let all = ([
         KeepDisplayOnFeature(defaults: SettingsStore.appDefaults),
         HiddenFilesFeature(),
         CleaningModeFeature(),
         keepAwake,
-    ] + [DarkModeFeature()].compactMap { $0 }
+        DarkModeFeature(),
+    ] as [(any Feature)?]).compactMap { $0 }
 }
