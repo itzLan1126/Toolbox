@@ -95,8 +95,9 @@ struct SelectionMenuRow: View {
         HStack(spacing: 8) {
             FeatureMenuLabel(feature: feature, shortcut: ShortcutManager.shared.label(for: feature.id))
             Group {
-                Text(feature.current.title).font(.subheadline)
-                Image(systemName: "chevron.right").font(.caption)
+                Text(feature.current.title)
+                // Matches the size and weight of the arrow AppKit draws for standard submenu items.
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
             }
             .foregroundStyle(.secondary)
         }
