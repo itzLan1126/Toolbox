@@ -9,7 +9,7 @@
 一款 macOS 菜单栏工具箱。
 
 <p align="center">
-  <img src=".github/img/zh-CN/menu-bar-panel.png" height="220" alt="Toolbox 菜单栏面板">
+  <img src=".github/img/zh-CN/menu-bar-panel.png" height="246" alt="Toolbox 菜单栏面板">
 </p>
 
 ## 功能
