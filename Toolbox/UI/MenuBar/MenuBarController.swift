@@ -51,7 +51,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // popUp runs a nested event loop. Keep the main dispatch queue free to deliver
         // system appearance changes while the picker is tracking.
-        RunLoop.main.perform(inModes: [.default]) {
+        RunLoop.main.perform(inModes: [.default, .modalPanel]) {
             MainActor.assumeIsolated { presentPicker() }
         }
     }

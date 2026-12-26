@@ -29,6 +29,31 @@ final class SelectionMenuTests: XCTestCase {
         }
     }
 
+    @MainActor func testShortcutOpensThePickerWhileAnAlertIsOpen() async throws {
+        let controller = MenuBarController()
+        controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        var openedOverAlert: Bool?
+        let observer = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { notification in
+            MainActor.assumeIsolated {
+                guard let menu = notification.object as? NSMenu else { return }
+                openedOverAlert = NSApp.modalWindow != nil
+                let timer = Timer(timeInterval: 0.05, repeats: false) { _ in MainActor.assumeIsolated { menu.cancelTrackingWithoutAnimation() } }
+                RunLoop.main.add(timer, forMode: .eventTracking)
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        let open = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated { controller.showPicker(for: FakeSelection(id: "alert")) }
+        }
+        let close = Timer(timeInterval: 0.5, repeats: false) { _ in MainActor.assumeIsolated { NSApp.abortModal() } }
+        for timer in [open, close] { RunLoop.main.add(timer, forMode: .modalPanel) }
+        NSAlert().runModal()
+        // A late picker must still be seen and closed, or it would block the next test.
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(openedOverAlert, true)
+    }
+
     @MainActor func testRowSubmenuUsesTheOptionsOfItsOwnFeature() async throws {
         let features = [FakeSelection(id: "first"), FakeSelection(id: "second")]
         let menu = MenuBarController().updateMenu(with: features)
