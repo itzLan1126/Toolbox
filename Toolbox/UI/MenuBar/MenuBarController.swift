@@ -39,12 +39,20 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !isPickerOpen, !feature.isApplying, let button = statusItem?.button else { return }
         isPickerOpen = true
         menu.cancelTracking()
-        DispatchQueue.main.async { [self] in
-            keyWindowHolder.makeKeyAndOrderFront(nil)
-            SelectionMenu(feature, showsTitle: true)
-                .popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 5), in: button)
-            keyWindowHolder.orderOut(nil)
+        @MainActor func presentPicker() {
+            beginMenuTracking()
+            let picker = SelectionMenu(feature, showsTitle: true)
+            // The status button can be dark even when the system is light.
+            picker.appearance = NSApp.effectiveAppearance
+            picker.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 5), in: button)
+            endMenuTracking()
             isPickerOpen = false
+        }
+
+        // popUp runs a nested event loop. Keep the main dispatch queue free to deliver
+        // system appearance changes while the picker is tracking.
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated { presentPicker() }
         }
     }
 
@@ -65,20 +73,35 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         FeatureRegistry.keepAwake.resumeAfterApproval()
+        beginMenuTracking()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        endMenuTracking()
+    }
+
+    private func beginMenuTracking() {
         keyWindowHolder.makeKeyAndOrderFront(nil)
-        // AppKit pins both the popup window and its custom rows to the opening appearance.
-        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] app, _ in
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { app, _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
-                let rows = self.menu.items.compactMap(\.view)
-                let appearance = app.effectiveAppearance
-                rows.first?.window?.appearance = appearance
-                for row in rows { row.appearance = appearance }
+                // Native items (including separators) have no NSMenuItem.view. Update the
+                // popup windows themselves, including any open selection submenu.
+                for window in app.windows where window.isVisible && window.level == .popUpMenu {
+                    window.appearance = app.effectiveAppearance
+                    if let content = window.contentView { Self.inheritMenuAppearance(content) }
+                }
             }
         }
     }
 
-    func menuDidClose(_ menu: NSMenu) {
+    // AppKit pins the opening appearance on several containers inside the popup.
+    private static func inheritMenuAppearance(_ view: NSView) {
+        guard !(view is MenuRowView) else { return }
+        if view.appearance != nil { view.appearance = nil }
+        for child in view.subviews { inheritMenuAppearance(child) }
+    }
+
+    private func endMenuTracking() {
         appearanceObservation = nil
         keyWindowHolder.orderOut(nil)
     }
