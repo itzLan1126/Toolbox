@@ -42,4 +42,34 @@ final class DarkModeTests: XCTestCase {
         NSApp.appearance = NSAppearance(named: .darkAqua)
         XCTAssertTrue(feature.isOn)
     }
+
+    func testOpenMenuFollowsAppearanceInBothDirections() {
+        let original = NSApp.appearance
+        defer { NSApp.appearance = original }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        let controller = MenuBarController()
+        let menu = controller.updateMenu(with: controller.settings.menuFeatures)
+        menu.delegate = controller
+
+        // Check the actual popup while AppKit is tracking it, before a reopen can mask stale colors.
+        @MainActor func checkAppearance() {
+            defer { menu.cancelTrackingWithoutAnimation() }
+            let rows = menu.items.compactMap(\.view)
+            XCTAssertFalse(rows.isEmpty)
+            for name in [NSAppearance.Name.darkAqua, .aqua] {
+                NSApp.appearance = NSAppearance(named: name)
+                XCTAssertEqual(rows.first?.window?.effectiveAppearance.name, name)
+                for row in rows { XCTAssertEqual(row.effectiveAppearance.name, name) }
+            }
+        }
+        let timer = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated { checkAppearance() }
+        }
+        RunLoop.main.add(timer, forMode: .eventTracking)
+        _ = withExtendedLifetime(controller) {
+            menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        }
+        XCTAssertFalse(timer.isValid)
+        timer.invalidate()
+    }
 }

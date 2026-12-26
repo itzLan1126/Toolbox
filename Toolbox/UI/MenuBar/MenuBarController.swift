@@ -7,6 +7,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let settings = SettingsStore()
     private var statusItem: NSStatusItem?
     private let menu = NSMenu()
+    private var appearanceObservation: NSKeyValueObservation?
     private let keyWindowHolder = KeyWindowHolder()
     private var isPickerOpen = false
 
@@ -65,9 +66,20 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         FeatureRegistry.keepAwake.resumeAfterApproval()
         keyWindowHolder.makeKeyAndOrderFront(nil)
+        // AppKit pins both the popup window and its custom rows to the opening appearance.
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] app, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let rows = self.menu.items.compactMap(\.view)
+                let appearance = app.effectiveAppearance
+                rows.first?.window?.appearance = appearance
+                for row in rows { row.appearance = appearance }
+            }
+        }
     }
 
     func menuDidClose(_ menu: NSMenu) {
+        appearanceObservation = nil
         keyWindowHolder.orderOut(nil)
     }
 
