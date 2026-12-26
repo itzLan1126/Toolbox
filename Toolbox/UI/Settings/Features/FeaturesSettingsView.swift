@@ -54,7 +54,8 @@ struct FeaturesSettingsView: View {
             },
             perform: performDrop
         ))
-        .frame(height: 340)
+        // The window can settle on a height below the content's, so fit the current rows and leave the Form scrollable (no `fixedSize`).
+        .frame(minHeight: 385)
     }
 
     private static let space = "features"

@@ -9,5 +9,5 @@ enum FeatureRegistry {
         HiddenFilesFeature(),
         CleaningModeFeature(),
         keepAwake,
-    ]
+    ] + [DarkModeFeature()].compactMap { $0 }
 }

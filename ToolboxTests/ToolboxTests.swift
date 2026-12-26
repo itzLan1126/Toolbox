@@ -86,17 +86,17 @@ final class ToolboxTests: XCTestCase {
         defer { UserDefaults().removePersistentDomain(forName: suiteName) }
 
         let store = SettingsStore(suiteName: suiteName)
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake", "darkMode"])
 
         store.setShownInMenu("hiddenFiles", false)
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "cleaningMode", "keepAwake"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "cleaningMode", "keepAwake", "darkMode"])
         XCTAssertEqual(store.hiddenFeatures.map(\.id), ["hiddenFiles"])
 
         store.moveMenuFeature("cleaningMode", onto: "keepDisplayOn")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake", "darkMode"])
 
         // Persists across launches.
-        XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake"])
+        XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake", "darkMode"])
     }
 
     @MainActor func testMoveMenuFeatureMovesUpAndDown() {
@@ -105,10 +105,10 @@ final class ToolboxTests: XCTestCase {
 
         let store = SettingsStore(suiteName: suiteName)
         store.moveMenuFeature("keepAwake", onto: "keepDisplayOn")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "keepDisplayOn", "hiddenFiles", "cleaningMode"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepAwake", "keepDisplayOn", "hiddenFiles", "cleaningMode", "darkMode"])
 
         store.moveMenuFeature("keepAwake", onto: "cleaningMode")
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake", "darkMode"])
     }
 
     @MainActor func testMoveMenuFeatureIgnoresSelfAndUnknownIDs() {
@@ -120,7 +120,7 @@ final class ToolboxTests: XCTestCase {
         store.moveMenuFeature("missing", onto: "cleaningMode")
         store.moveMenuFeature("keepAwake", onto: "missing")
 
-        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake"])
+        XCTAssertEqual(store.menuFeatures.map(\.id), ["keepDisplayOn", "hiddenFiles", "cleaningMode", "keepAwake", "darkMode"])
         XCTAssertNil(UserDefaults().persistentDomain(forName: suiteName)?["menuOrder"])
     }
 

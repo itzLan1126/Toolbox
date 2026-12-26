@@ -9,7 +9,7 @@
 一款 macOS 菜单栏工具箱。
 
 <p align="center">
-  <img src=".github/img/zh-CN/menu-bar-panel.png" height="246" alt="Toolbox 菜单栏面板">
+  <img src=".github/img/zh-CN/menu-bar-panel.png" height="272" alt="Toolbox 菜单栏面板">
 </p>
 
 ## 功能
@@ -18,6 +18,7 @@
 - **显示隐藏文件**：在 Finder 中显示隐藏文件。
 - **清洁模式**：锁定屏幕和键盘，方便清洁 Mac，点击“退出”即可解除。
 - **保持唤醒**：屏幕照常熄灭，Mac 继续运行，MacBook 合盖也有效。
+- **深色模式**：切换整个系统的浅色和深色外观。
 
 另外还支持：
 
