@@ -54,7 +54,7 @@ struct FeaturesSettingsView: View {
             },
             perform: performDrop
         ))
-        .frame(height: 340)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private static let space = "features"

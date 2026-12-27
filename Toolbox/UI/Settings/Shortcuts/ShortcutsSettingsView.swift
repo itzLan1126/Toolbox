@@ -18,7 +18,7 @@ struct ShortcutsSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 195)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

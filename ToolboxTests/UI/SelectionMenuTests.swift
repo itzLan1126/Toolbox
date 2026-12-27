@@ -8,16 +8,11 @@ final class SelectionMenuTests: XCTestCase {
         controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         let feature = FakeSelection(id: "shortcut")
         var openings: [[String]] = []
-        let observer = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { notification in
-            MainActor.assumeIsolated {
-                guard let menu = notification.object as? NSMenu else { return }
-                openings.append(menu.items.map(\.title))
-                controller.showPicker(for: feature) // Ignored while the picker is open.
-                let timer = Timer(timeInterval: 0.05, repeats: false) { _ in MainActor.assumeIsolated { menu.cancelTrackingWithoutAnimation() } }
-                RunLoop.main.add(timer, forMode: .eventTracking)
-            }
+        onMenuOpen { menu in
+            openings.append(menu.items.map(\.title))
+            controller.showPicker(for: feature) // Ignored while the picker is open.
+            Self.closeSoon(menu)
         }
-        defer { NotificationCenter.default.removeObserver(observer) }
 
         for expected in 1...2 {
             controller.showPicker(for: feature)
@@ -27,6 +22,26 @@ final class SelectionMenuTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(200))
             XCTAssertEqual(openings, Array(repeating: ["Fake", "A", "B"], count: expected))
         }
+    }
+
+    @MainActor func testShortcutOpensThePickerWhileAnAlertIsOpen() async throws {
+        let controller = MenuBarController()
+        controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        var openedOverAlert: Bool?
+        onMenuOpen { menu in
+            openedOverAlert = NSApp.modalWindow != nil
+            Self.closeSoon(menu)
+        }
+
+        let open = Timer(timeInterval: 0.05, repeats: false) { _ in
+            MainActor.assumeIsolated { controller.showPicker(for: FakeSelection(id: "alert")) }
+        }
+        let close = Timer(timeInterval: 0.5, repeats: false) { _ in MainActor.assumeIsolated { NSApp.abortModal() } }
+        for timer in [open, close] { RunLoop.main.add(timer, forMode: .modalPanel) }
+        NSAlert().runModal()
+        // A late picker must still be seen and closed, or it would block the next test.
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(openedOverAlert, true)
     }
 
     @MainActor func testRowSubmenuUsesTheOptionsOfItsOwnFeature() async throws {
@@ -46,6 +61,73 @@ final class SelectionMenuTests: XCTestCase {
         submenu.menuNeedsUpdate(submenu)
         XCTAssertEqual(submenu.items.map(\.state), [.off, .on])
         XCTAssertFalse(submenu.items.contains(where: \.isEnabled))
+    }
+
+    @MainActor func testMainMenuAndShortcutPickerFollowAppearanceWhileOpen() async {
+        let original = NSApp.appearance
+        defer { NSApp.appearance = original }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        let controller = MenuBarController()
+        controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        let menu = controller.updateMenu(with: controller.settings.menuFeatures)
+        let checked = expectation(description: "Checked main menu and standalone picker")
+        checked.expectedFulfillmentCount = 2
+
+        onMenuOpen { Self.checkAppearanceWhileTracking($0, checked: checked) }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        controller.showPicker(for: FeatureRegistry.keepAwake)
+        await fulfillment(of: [checked], timeout: 5)
+    }
+
+    @MainActor private static func checkAppearanceWhileTracking(_ menu: NSMenu, checked: XCTestExpectation) {
+        // External changes need the main queue to drain while the shortcut picker is open.
+        var ready = !(menu is SelectionMenu)
+        if !ready { DispatchQueue.main.async { ready = true } }
+        let deadline = ContinuousClock.now + .seconds(2)
+        @MainActor func check(_ timer: Timer) {
+            let window = NSApp.windows.first { $0.isVisible && $0.level == .popUpMenu }
+            guard (ready && window != nil) || ContinuousClock.now >= deadline else { return }
+            timer.invalidate()
+            defer {
+                menu.cancelTrackingWithoutAnimation()
+                checked.fulfill()
+            }
+            guard let window, let content = window.contentView else { return XCTFail("Menu did not appear") }
+            XCTAssertTrue(ready, "Picker blocked the main queue")
+            XCTAssertEqual(window.effectiveAppearance.name, NSApp.effectiveAppearance.name)
+            for name in [NSAppearance.Name.darkAqua, .aqua] {
+                NSApp.appearance = NSAppearance(named: name)
+                XCTAssertEqual(window.effectiveAppearance.name, name)
+                assertAppearance(content, matches: name)
+            }
+        }
+        let timer = Timer(timeInterval: 0.02, repeats: true) { timer in
+            MainActor.assumeIsolated { check(timer) }
+        }
+        RunLoop.main.add(timer, forMode: .eventTracking)
+    }
+
+    // Native separators and picker options aren't exposed through NSMenuItem.view.
+    @MainActor private static func assertAppearance(_ view: NSView, matches name: NSAppearance.Name) {
+        XCTAssertEqual(view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]), name, "\(type(of: view))")
+        // SwiftUI updates the hosted controls on a later render pass.
+        if view is MenuRowView { return }
+        for child in view.subviews { assertAppearance(child, matches: name) }
+    }
+
+    /// Calls `action` for every menu that opens during the test.
+    @MainActor private func onMenuOpen(_ action: @escaping @MainActor (NSMenu) -> Void) {
+        let observer = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { notification in
+            MainActor.assumeIsolated {
+                if let menu = notification.object as? NSMenu { action(menu) }
+            }
+        }
+        addTeardownBlock { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    @MainActor private static func closeSoon(_ menu: NSMenu) {
+        let timer = Timer(timeInterval: 0.05, repeats: false) { _ in MainActor.assumeIsolated { menu.cancelTrackingWithoutAnimation() } }
+        RunLoop.main.add(timer, forMode: .eventTracking)
     }
 }
 

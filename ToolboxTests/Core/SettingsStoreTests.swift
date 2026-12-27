@@ -17,7 +17,7 @@ final class SettingsStoreTests: XCTestCase {
         prefs.set(["cleaningMode", "keepAwake", "hiddenFiles"], forKey: "menuOrder")
         prefs.set(["hiddenFiles", "keepAwake"], forKey: "hiddenInMenu")
         let store = SettingsStore(suiteName: suite)
-        XCTAssertEqual(store.orderedFeatures.map(\.id), ["cleaningMode", "keepAwake", "hiddenFiles", "keepDisplayOn"])
+        XCTAssertEqual(store.orderedFeatures.map(\.id), ["cleaningMode", "keepAwake", "hiddenFiles", "keepDisplayOn", "darkMode"])
         XCTAssertEqual(store.hiddenFeatures.map(\.id), ["keepAwake", "hiddenFiles"])
         XCTAssertTrue(prefs.bool(forKey: "keepAwake"))
         XCTAssertEqual(prefs.string(forKey: "KeyboardShortcuts_keepAwake"), "old")

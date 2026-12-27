@@ -9,7 +9,7 @@
 A menu bar toolbox for macOS.
 
 <p align="center">
-  <img src=".github/img/en/menu-bar-panel.png" height="246" alt="Toolbox menu bar panel">
+  <img src=".github/img/en/menu-bar-panel.png" height="272" alt="Toolbox menu bar panel">
 </p>
 
 ## Features
@@ -18,6 +18,7 @@ A menu bar toolbox for macOS.
 - **Show Hidden Files**: shows hidden files in Finder.
 - **Cleaning Mode**: locks the screen and keyboard so you can clean your Mac. Click Exit to unlock.
 - **Keep Awake**: keeps your Mac running while the display turns off, even with your MacBook closed.
+- **Dark Mode**: switches your whole Mac between light and dark.
 
 Also:
 
