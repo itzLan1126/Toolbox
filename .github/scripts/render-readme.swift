@@ -1,8 +1,6 @@
-// Run .github/scripts/render-readme.sh from the repository root.
 import SwiftUI
 import ScreenCaptureKit
 
-// The standalone renderer has no global shortcuts or access to the app's preferences.
 struct ShortcutManager {
     static let shared = ShortcutManager()
     static func register(showPicker: @escaping (any SelectionFeature) -> Void) {}

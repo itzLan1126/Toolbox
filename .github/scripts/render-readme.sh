@@ -19,7 +19,6 @@ xcrun swiftc -module-cache-path build/modules -parse-as-library \
 "$out/RenderMenu" -AppleLanguages '(en)'
 "$out/RenderMenu" -AppleLanguages '(zh-Hans)'
 
-# Both READMEs display the PNGs at half their pixel dimensions.
 sips -g pixelHeight .github/img/{en,zh-CN}/menu-bar-panel.png |
     awk '/pixelHeight:/ { heights[++n] = $2 } END { exit !(n == 2 && heights[1] == heights[2]) }' ||
     { echo "README menu images must have the same height" >&2; exit 1; }

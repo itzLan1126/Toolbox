@@ -7,11 +7,8 @@ private extension UTType {
 
 struct FeaturesSettingsView: View {
     @Environment(SettingsStore.self) private var settings
-    /// Drag source for hover highlighting.
     @State private var dragging: String?
-    /// Row the dragged one would take the place of; drives the highlight.
     @State private var dropTarget: String?
-    /// Menu rows' frames in the Form's space, to map the drag location to a row.
     @State private var rowFrames: [String: CGRect] = [:]
 
     var body: some View {
@@ -66,8 +63,6 @@ struct FeaturesSettingsView: View {
         return ids[to]
     }
 
-    /// Dragging up: the first row whose bottom is below the cursor, i.e. reached or passed.
-    /// Dragging down: the last row whose top is above the cursor. Inside its own row: nil.
     static func reorderTarget(y: CGFloat, frames: [CGRect], from: Int) -> Int? {
         let own = frames[from]
         let to: Int?
@@ -77,7 +72,6 @@ struct FeaturesSettingsView: View {
         return to == from ? nil : to
     }
 
-    /// `dragging` (set by `onDrag`) only picks the target slot; the moved id comes from the drop's own payload.
     private func performDrop(info: DropInfo) -> Bool {
         defer { dragging = nil; dropTarget = nil }
         guard let target = target(at: info.location.y),
@@ -163,7 +157,6 @@ struct FeaturesSettingsView: View {
         }
     }
 
-    /// Picker types vary by feature.
     private func picker(_ feature: some SelectionFeature) -> AnyView {
         AnyView(
             Picker(feature.title, selection: Binding(get: { feature.current }, set: { option in
@@ -203,7 +196,6 @@ private struct ReorderDrop: DropDelegate {
     func performDrop(info: DropInfo) -> Bool { perform(info) }
 }
 
-/// Tinted symbol on a soft square of the same tint.
 private struct FeatureIcon: View {
     let feature: any Feature
 

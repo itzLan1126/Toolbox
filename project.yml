@@ -21,7 +21,6 @@ targets:
       - Toolbox
       - Helper/HelperProtocol.swift
       - Helper/SleepControl.swift
-      # Each configuration excludes the other one's plist below.
       - path: Helper/com.itzlan.Toolbox.Helper.plist
         buildPhase: &launchDaemons
           copyFiles:

@@ -2,7 +2,6 @@ import CryptoKit
 import Foundation
 import Security
 
-// Require Toolbox's ID and the helper's signing certificate.
 private func signingRequirement() throws -> String {
     var code: SecCode?
     var file: SecStaticCode?

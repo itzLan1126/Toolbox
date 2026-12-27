@@ -1,6 +1,5 @@
 import AppKit
 
-/// A selection feature's options: its row's submenu, or a menu of its own when opened with the shortcut.
 @MainActor
 final class SelectionMenu: NSMenu, NSMenuDelegate {
     private let feature: any SelectionFeature

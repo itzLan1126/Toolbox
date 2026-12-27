@@ -30,7 +30,6 @@ struct SleepOverride {
 
     static func parse(_ output: String) throws -> Bool {
         guard let line = output.split(separator: "\n").first(where: { $0.contains("SleepDisabled") }) else {
-            // Missing headings indicate incomplete output.
             guard output.contains("System-wide power settings:"), output.contains("Currently in use:") else {
                 helperLog.error("pmset output has no power settings")
                 throw SleepError.unavailable
@@ -60,7 +59,6 @@ struct SleepOverride {
         let data = try output.fileHandleForReading.readToEnd() ?? Data()
         task.waitUntilExit()
         guard task.terminationReason == .exit, task.terminationStatus == 0 else {
-            // Timeout sends SIGKILL (reason 2, status 9).
             helperLog.error("pmset \(arguments, privacy: .public) failed: reason \(task.terminationReason.rawValue), status \(task.terminationStatus)")
             throw SleepError.unavailable
         }

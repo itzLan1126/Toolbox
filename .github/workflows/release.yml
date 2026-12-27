@@ -59,7 +59,6 @@ jobs:
           set -eo pipefail
           cert=$(security find-certificate -p "$RUNNER_TEMP/signing.keychain-db" | openssl x509 -outform DER | shasum -a 1 | cut -d' ' -f1)
           [[ "$cert" =~ ^[0-9a-f]{40}$ ]]
-          # Same certificate every release so Accessibility permission survives updates.
           app=build/dd/Build/Products/Release/Toolbox.app
           app_id=$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")
           helper="$app/Contents/MacOS/Helper"

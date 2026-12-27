@@ -25,7 +25,6 @@ enum SleepCommand { case enable, pause, stop }
 final class HelperClient {
     private let service: any HelperConnection
     private let defaults: UserDefaults
-    // Keep cleanup pending across launches.
     private(set) var needsCleanup: Bool {
         get { defaults.bool(forKey: "awakeCleanupPending") }
         set { defaults.set(newValue, forKey: "awakeCleanupPending") }
@@ -81,7 +80,6 @@ final class HelperClient {
         }
     }
 
-    /// Never replace the helper while its sleep marker exists.
     private func reregister() async throws {
         guard !service.hasMarker else { throw HelperError.unavailable }
         disconnect()
@@ -198,7 +196,6 @@ final class HelperClient {
         connection = nil
     }
 
-    /// `nil` means the helper's state is unknown.
     private func sendSleep(_ enabled: Bool) async throws -> SleepReply? {
         let channel = try connect()
         // Stale launchd jobs can stall XPC indefinitely.

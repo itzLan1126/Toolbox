@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// One borderless window per screen, above everything, hosting `CleaningView`.
 @MainActor
 final class CleaningOverlay {
     private var windows: [NSWindow] = []

@@ -3,7 +3,6 @@ import SwiftUI
 /// Hosts a SwiftUI row in an `NSMenuItem` and handles clicks and Return/Space, which menus leave to custom views.
 final class MenuRowView: NSView {
     private let highlight = MenuHighlight()
-    /// `nil` for rows with a submenu, which the menu itself opens.
     private let action: (() -> Void)?
 
     var isHighlighted: Bool {
@@ -28,7 +27,6 @@ final class MenuRowView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// The whole row is one target, including the switch.
     override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
     /// Only while highlighted; otherwise the menu opens with its first row already selected.
     override var acceptsFirstResponder: Bool { isHighlighted }

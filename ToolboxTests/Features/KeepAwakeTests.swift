@@ -72,7 +72,6 @@ final class KeepAwakeTests: XCTestCase {
         XCTAssertEqual(feature.current, .never)
         XCTAssertTrue(service.requests.isEmpty)
 
-        // Unregistering keeps the approval; revoking it doesn't.
         service.status = .notRegistered
         feature.resumeAfterApproval()
         XCTAssertFalse(feature.needsBackgroundApproval)
@@ -535,7 +534,6 @@ final class KeepAwakeTests: XCTestCase {
     private(set) var texts: [String] = []
     private var timer: Timer?
 
-    /// Defaults to the last button.
     init(button: String? = nil) {
         let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {

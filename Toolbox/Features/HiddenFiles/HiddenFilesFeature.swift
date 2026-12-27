@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Sets Finder's AppleShowAllFiles preference and restarts Finder.
 @MainActor @Observable
 final class HiddenFilesFeature: ToggleFeature {
     let id = "hiddenFiles"
@@ -18,8 +17,7 @@ final class HiddenFilesFeature: ToggleFeature {
         self.finder = finder
         isOn = Self.read(finder)
         // `defaults write` can change it behind our back; re-render when a Toolbox window comes forward.
-        // Finder's ⌘⇧. only flips the current Finder session and never writes this preference, so it can't be followed.
-        // ponytail: The observer lives for the lifetime of the registry singleton.
+        // Finder's Command-Shift-Period shortcut only flips the current Finder session and never writes this preference, so it can't be followed.
         _ = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] _ in

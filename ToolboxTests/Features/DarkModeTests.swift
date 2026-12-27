@@ -2,7 +2,6 @@ import AppKit
 import XCTest
 @testable import Toolbox
 
-/// Uses a fake system value, so tests never change this Mac's appearance.
 @MainActor
 final class DarkModeTests: XCTestCase {
     private var systemIsDark = false
@@ -27,7 +26,7 @@ final class DarkModeTests: XCTestCase {
 
     func testShortcutInvertsTheSystemValue() {
         let feature: any ToggleFeature = makeFeature()
-        systemIsDark = true // Changed elsewhere, not observed yet.
+        systemIsDark = true
         feature.toggle()
         XCTAssertFalse(systemIsDark)
         XCTAssertFalse(feature.isOn)

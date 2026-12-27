@@ -63,7 +63,6 @@ final class ToolboxTests: XCTestCase {
     }
 
     func testCleaningModeBlocksMovementInScreenCorners() {
-        // A second display to the left, so its coordinates are negative.
         let displays = [CGRect(x: 0, y: 0, width: 1600, height: 1200), CGRect(x: -1000, y: 200, width: 1000, height: 800)]
         let blocks = { (type: CGEventType, x: CGFloat, y: CGFloat) in
             InputBlocker.triggersHotCorner(type, at: CGPoint(x: x, y: y), displays: displays)
@@ -75,7 +74,6 @@ final class ToolboxTests: XCTestCase {
             XCTAssertFalse(blocks(.leftMouseDown, x, y), "\(x), \(y)")
             XCTAssertFalse(blocks(.leftMouseUp, x, y), "\(x), \(y)")
         }
-        // Center, edges away from corners, and just outside the margin.
         for (x, y): (CGFloat, CGFloat) in [(800, 600), (800, 0), (0, 600), (1599, 600), (8, 8), (-500, 200)] {
             XCTAssertFalse(blocks(.mouseMoved, x, y), "\(x), \(y)")
         }
@@ -95,7 +93,6 @@ final class ToolboxTests: XCTestCase {
         store.moveMenuFeature("cleaningMode", onto: "keepDisplayOn")
         XCTAssertEqual(store.menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake", "darkMode"])
 
-        // Persists across launches.
         XCTAssertEqual(SettingsStore(suiteName: suiteName).menuFeatures.map(\.id), ["cleaningMode", "keepDisplayOn", "keepAwake", "darkMode"])
     }
 
@@ -146,7 +143,7 @@ final class ToolboxTests: XCTestCase {
         XCTAssertFalse(monitor.accessibilityGranted)
 
         granted = true
-        XCTAssertFalse(monitor.accessibilityGranted) // reading never asks the system
+        XCTAssertFalse(monitor.accessibilityGranted)
         XCTAssertEqual(probes, 1)
 
         monitor.refresh()
@@ -194,22 +191,21 @@ final class ToolboxTests: XCTestCase {
         XCTAssertNil(owner(second.id))
         KeyboardShortcuts.setShortcut(shortcut, for: .init(first.id))
         XCTAssertEqual(owner(second.id), first.id)
-        XCTAssertNil(owner(first.id)) // Recording its own shortcut again is fine.
+        XCTAssertNil(owner(first.id))
         KeyboardShortcuts.setShortcut(.init(.j, modifiers: [.command, .option, .control]), for: .init(first.id))
         XCTAssertNil(owner(second.id))
     }
 
     func testReorderTargetCoversGapsAndOutside() {
-        // Rows at y 0-40, 50-90, 100-140 with 10pt gaps.
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }
         let target = { (y: CGFloat, from: Int) in FeaturesSettingsView.reorderTarget(y: y, frames: frames, from: from) }
-        XCTAssertNil(target(70, 1))      // still over itself
-        XCTAssertEqual(target(45, 2), 1) // up into the gap above row 1 → passed row 1
-        XCTAssertEqual(target(30, 2), 0) // up onto row 0
-        XCTAssertEqual(target(-20, 2), 0) // above everything
-        XCTAssertEqual(target(95, 0), 1) // down past row 1 into the gap
-        XCTAssertEqual(target(105, 0), 2) // down onto row 2
-        XCTAssertEqual(target(300, 0), 2) // below everything
+        XCTAssertNil(target(70, 1))
+        XCTAssertEqual(target(45, 2), 1)
+        XCTAssertEqual(target(30, 2), 0)
+        XCTAssertEqual(target(-20, 2), 0)
+        XCTAssertEqual(target(95, 0), 1)
+        XCTAssertEqual(target(105, 0), 2)
+        XCTAssertEqual(target(300, 0), 2)
     }
 }
 
