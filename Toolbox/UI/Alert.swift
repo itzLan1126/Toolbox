@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Native alert showing the app icon with a status badge. Returns the button the user clicked.
 @MainActor @discardableResult
 func showAlert(badge: (symbol: String, color: NSColor), title: String, message: String, buttons: [String] = []) -> NSApplication.ModalResponse {
     NSApp.activate()
@@ -12,7 +11,6 @@ func showAlert(badge: (symbol: String, color: NSColor), title: String, message: 
     return alert.runModal()
 }
 
-/// A spinner in its own window, for work the user can't cancel. The caller closes it.
 @MainActor
 func makeProgressPanel(_ title: String) -> NSPanel {
     let content = NSHostingController(rootView: HStack(spacing: 10) {

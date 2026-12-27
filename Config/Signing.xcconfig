@@ -1,3 +1,2 @@
-// Ad hoc by default, so CI and new clones build without a certificate.
 CODE_SIGN_IDENTITY = -
 #include? "Signing.local.xcconfig"

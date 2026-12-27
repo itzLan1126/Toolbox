@@ -10,7 +10,7 @@ final class SelectionMenuTests: XCTestCase {
         var openings: [[String]] = []
         onMenuOpen { menu in
             openings.append(menu.items.map(\.title))
-            controller.showPicker(for: feature) // Ignored while the picker is open.
+            controller.showPicker(for: feature)
             Self.closeSoon(menu)
         }
 
@@ -115,7 +115,6 @@ final class SelectionMenuTests: XCTestCase {
         for child in view.subviews { assertAppearance(child, matches: name) }
     }
 
-    /// Calls `action` for every menu that opens during the test.
     @MainActor private func onMenuOpen(_ action: @escaping @MainActor (NSMenu) -> Void) {
         let observer = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { notification in
             MainActor.assumeIsolated {

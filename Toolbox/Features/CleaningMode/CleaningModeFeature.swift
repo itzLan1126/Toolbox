@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Blocks keyboard/trackpad input behind a full-screen overlay until the user clicks Exit.
 @MainActor @Observable
 final class CleaningModeFeature: ToggleFeature {
     let id = "cleaningMode"
@@ -13,7 +12,6 @@ final class CleaningModeFeature: ToggleFeature {
     private var session: CleaningSession?
     var isOn: Bool { session != nil }
 
-    /// Off is the same path as the overlay's Exit button. While on, input is blocked, so Exit is the only way there.
     func setOn(_ on: Bool) {
         guard on else { session?.end(); return }
         guard !isOn else { return }

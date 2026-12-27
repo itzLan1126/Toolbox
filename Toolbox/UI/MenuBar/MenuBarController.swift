@@ -1,7 +1,6 @@
 import notify
 import SwiftUI
 
-/// The status item and its menu: one row per visible feature, then Settings and Quit.
 @MainActor
 final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let settings = SettingsStore()
@@ -33,7 +32,6 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         FeatureRegistry.keepAwake.resumeAfterApproval()
     }
 
-    /// Opens a selection feature's options under the status item, replacing the main menu if it's open.
     func showPicker(for feature: any SelectionFeature) {
         guard !isPickerOpen, !feature.isApplying, let button = statusItem?.button else { return }
         isPickerOpen = true
@@ -54,8 +52,6 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated { presentPicker() }
         }
     }
-
-    // MARK: NSMenuDelegate
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         updateMenu(with: settings.menuFeatures)
@@ -84,8 +80,6 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             row.isHighlighted = row.enclosingMenuItem === item
         }
     }
-
-    // MARK: Items
 
     private func featureItem(_ feature: any Feature) -> NSMenuItem {
         switch feature.control {
@@ -138,9 +132,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
               let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) else { return }
         appMenu.performActionForItem(at: index)
-        // Activation is only a request on macOS 14+ and is refused when ⌘, chose the item, so order the window front regardless.
+        // Activation is only a request on macOS 14+ and is refused when Command-Comma chose the item, so order the window front regardless.
         DispatchQueue.main.async {
-            // ponytail: matches SwiftUI's private Settings window identifier; update if SwiftUI renames it
             guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }) else { return }
             if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }), window.screen != screen {
                 let area = screen.visibleFrame

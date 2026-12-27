@@ -2,7 +2,6 @@ import AppKit
 import Observation
 import ServiceManagement
 
-/// App preferences shared by the menu bar and the Settings window.
 @MainActor @Observable
 final class SettingsStore {
     #if DEBUG
@@ -22,22 +21,17 @@ final class SettingsStore {
         didSet { defaults.set(menuOrder, forKey: "menuOrder") }
     }
 
-    /// Mirrors `SMAppService` so the toggle reflects what the system actually did.
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
     var launchAtLoginError: String?
 
-    /// App UI language; `nil` follows the system. Written to `AppleLanguages`, so it applies on next launch.
     var language: String? {
         didSet {
             if let language { defaults.set([language], forKey: "AppleLanguages") } else { defaults.removeObject(forKey: "AppleLanguages") }
         }
     }
-    /// The language this process is running with.
     private let launchLanguage: String?
-    /// True once the picked language differs from the running one, i.e. a restart is pending.
     var languageNeedsRestart: Bool { language != launchLanguage }
 
-    /// `suiteName` isolates tests from the app's real preferences; `nil` uses the app's own domain.
     init(suiteName: String? = nil) {
         let defaults = suiteName.flatMap(UserDefaults.init(suiteName:)) ?? Self.appDefaults
         self.defaults = defaults
@@ -49,7 +43,6 @@ final class SettingsStore {
         language = saved
         launchLanguage = saved
         // System Settings can remove the login item behind our back; re-read when a Toolbox window comes forward.
-        // The observer lives as long as the app, like this store.
         _ = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -57,7 +50,6 @@ final class SettingsStore {
         }
     }
 
-    /// Features in the user's order; ones never ordered keep registry order at the end.
     var orderedFeatures: [any Feature] {
         FeatureRegistry.all.sorted { (menuOrder.firstIndex(of: $0.id) ?? .max) < (menuOrder.firstIndex(of: $1.id) ?? .max) }
     }

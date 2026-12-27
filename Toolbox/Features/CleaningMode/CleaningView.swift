@@ -26,7 +26,7 @@ struct CleaningView: View {
             .buttonStyle(.plain)
             .padding(.top, 30)
         }
-        // ponytail: dimmed so the content doesn't hide smudges; raise if Exit gets hard to find
+        // Dimmed so the content doesn't hide smudges.
         .opacity(0.4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.03, green: 0.03, blue: 0.035))

@@ -18,7 +18,6 @@ final class DarkModeFeature: ToggleFeature {
         self.read = read
         self.write = write
         isOn = read()
-        // Follows changes made in System Settings, Control Center or by Auto.
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.isOn = read() }
         }

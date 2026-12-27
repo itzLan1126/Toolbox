@@ -99,7 +99,6 @@ final class KeepAwakeFeature: SelectionFeature {
         }
     }
 
-    /// Recheck power and connection changes deferred during updates.
     private func reconcile() {
         guard !isApplying, device == .portable, current != .never else { return }
         if client.appliedSleep == .stop {
@@ -118,7 +117,6 @@ final class KeepAwakeFeature: SelectionFeature {
         }
     }
 
-    // Activation and menu opening can both signal a return.
     func resumeAfterApproval() {
         refreshApproval()
         guard !isApplying, let next = pendingApproval, !client.awaitingApproval else { return }
@@ -195,7 +193,6 @@ final class KeepAwakeFeature: SelectionFeature {
         }
     }
 
-    /// Returns whether the user chose to retry.
     @discardableResult
     private func report(_ issue: Issue) -> Bool {
         let title, message: String
@@ -216,7 +213,6 @@ final class KeepAwakeFeature: SelectionFeature {
         return response == .alertFirstButtonReturn && !buttons.isEmpty
     }
 
-    /// Quick changes finish before the notice would appear.
     private func withProgress(_ work: () async throws -> Void) async rethrows {
         let notice = Task {
             try await Task.sleep(for: .seconds(1))
@@ -232,7 +228,6 @@ final class KeepAwakeFeature: SelectionFeature {
         try await work()
     }
 
-    /// Returns whether it showed an alert.
     private func checkRecovery() async -> Bool {
         guard client.sleepMayBeDisabled else { return false }
         save(.never)

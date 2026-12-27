@@ -1,9 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// A session event tap that swallows everything except single-finger pointer movement and left clicks.
-/// Movement in screen corners is swallowed too, so hot corners don't fire behind the overlay.
-/// Exists only while Cleaning Mode is running.
 @MainActor
 final class InputBlocker {
     private var tap: CFMachPort?
@@ -21,7 +18,7 @@ final class InputBlocker {
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
-            eventsOfInterest: CGEventMask.max, // every type, incl. gestures and media keys
+            eventsOfInterest: CGEventMask.max,
             callback: { _, type, event, info in
                 let blocker = Unmanaged<InputBlocker>.fromOpaque(info!).takeUnretainedValue()
                 return MainActor.assumeIsolated { blocker.handle(type, event) }
@@ -64,8 +61,6 @@ final class InputBlocker {
         }
     }
 
-    /// Pointer movement and left clicks only, so the Exit button stays reachable.
-    /// Keyboard, scroll, gestures, right/other clicks and media keys are swallowed.
     nonisolated static func allows(_ type: CGEventType) -> Bool {
         switch type {
         case .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged: true
