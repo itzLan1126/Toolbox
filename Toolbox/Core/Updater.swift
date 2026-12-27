@@ -14,7 +14,13 @@ final class Updater {
     private(set) var canCheckForUpdates = false
 
     init() {
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        // An update would replace a debug build with the release app.
+        #if DEBUG
+        let startsUpdater = false
+        #else
+        let startsUpdater = true
+        #endif
+        controller = SPUStandardUpdaterController(startingUpdater: startsUpdater, updaterDelegate: nil, userDriverDelegate: nil)
         observations = [
             observe(\.automaticallyChecksForUpdates) { [weak self] in
                 self?.checksAutomatically = $0.automaticallyChecksForUpdates
