@@ -77,9 +77,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
-        for case let row as MenuRowView in menu.items.map(\.view) {
-            row.isHighlighted = row.enclosingMenuItem === item
-        }
+        MenuRowView.highlight(item, in: menu)
     }
 
     private func featureItem(_ feature: any Feature) -> NSMenuItem {

@@ -13,6 +13,12 @@ final class MenuRowView: NSView {
         }
     }
 
+    static func highlight(_ item: NSMenuItem?, in menu: NSMenu) {
+        for case let row as MenuRowView in menu.items.map(\.view) {
+            row.isHighlighted = row.enclosingMenuItem === item
+        }
+    }
+
     init(_ row: some View, action: (() -> Void)? = nil) {
         self.action = action
         super.init(frame: .zero)
@@ -147,6 +153,30 @@ private struct FeatureMenuLabel: View {
         if let shortcut = ShortcutManager.shared.label(for: feature.id) {
             Text(shortcut).foregroundStyle(.secondary)
         }
+    }
+}
+
+struct OptionMenuRow: View {
+    let title: String
+    let isSelected: Bool
+    let isEnabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 11)
+                .opacity(isSelected ? 1 : 0)
+            Text(title)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(isEnabled ? .primary : .tertiary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { action() }
+        .disabled(!isEnabled)
     }
 }
 

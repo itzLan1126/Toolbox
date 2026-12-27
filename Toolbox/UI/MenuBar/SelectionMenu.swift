@@ -29,8 +29,20 @@ final class SelectionMenu: NSMenu, NSMenuDelegate {
             item.representedObject = { feature.select(option) } as @MainActor () -> Void
             item.state = option == feature.current ? .on : .off
             item.isEnabled = !feature.isApplying
+            let action = { [weak self, weak item] in
+                guard let self, let item, item.isEnabled else { return }
+                cancelTracking()
+                selectOption(item)
+            }
+            item.view = MenuRowView(OptionMenuRow(
+                title: option.title, isSelected: item.state == .on, isEnabled: item.isEnabled, action: action
+            ), action: action)
             return item
         }
+    }
+
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        MenuRowView.highlight(item, in: menu)
     }
 
     @objc private func selectOption(_ sender: NSMenuItem) {

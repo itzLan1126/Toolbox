@@ -61,6 +61,21 @@ final class SelectionMenuTests: XCTestCase {
         submenu.menuNeedsUpdate(submenu)
         XCTAssertEqual(submenu.items.map(\.state), [.off, .on])
         XCTAssertFalse(submenu.items.contains(where: \.isEnabled))
+
+        let pressReturn = {
+            let row = try XCTUnwrap(submenu.items[0].view as? MenuRowView)
+            row.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+            )))
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try await pressReturn()
+        XCTAssertEqual(features[1].current, .b)
+        features[1].isApplying = false
+        submenu.menuNeedsUpdate(submenu)
+        try await pressReturn()
+        XCTAssertEqual(features[1].current, .a)
     }
 
     @MainActor func testMainMenuAndShortcutPickerFollowAppearanceWhileOpen() async {
