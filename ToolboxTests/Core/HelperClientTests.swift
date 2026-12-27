@@ -221,8 +221,8 @@ final class HelperClientTests: XCTestCase {
     func testBundledHelperServiceMatchesHost() throws {
         let app = Bundle.main
         XCTAssertEqual(app.bundleIdentifier, toolboxID)
-        XCTAssertEqual(helperID, "com.itzlan.Toolbox.Helper")
-        XCTAssertEqual(SleepOverride.systemMarker.lastPathComponent, "com.itzlan.Toolbox.KeepAwake.owned")
+        XCTAssertEqual(helperID, "com.itzlan.Toolbox.debug.Helper")
+        XCTAssertEqual(SleepOverride.systemMarker.lastPathComponent, "com.itzlan.Toolbox.debug.KeepAwake.owned")
         XCTAssertEqual(app.executableURL?.lastPathComponent, "Toolbox")
         let url = app.bundleURL.appendingPathComponent("Contents/Library/LaunchDaemons/\(helperID).plist")
         let plist = try XCTUnwrap(try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
