@@ -196,6 +196,14 @@ final class ToolboxTests: XCTestCase {
         XCTAssertNil(owner(second.id))
     }
 
+    @MainActor func testMenuIconStaysReadableOnLightAccents() {
+        let symbolColor = { (red: Float, green: Float, blue: Float) in
+            FeatureMenuIcon.symbolColor(on: Color.Resolved(red: red, green: green, blue: blue))
+        }
+        XCTAssertEqual(symbolColor(0, 0.48, 1), .white)
+        XCTAssertEqual(symbolColor(1, 0.8, 0), .black)
+    }
+
     func testReorderTargetCoversGapsAndOutside() {
         let frames = [0, 50, 100].map { CGRect(x: 0, y: $0, width: 100, height: 40) }
         let target = { (y: CGFloat, from: Int) in FeaturesSettingsView.reorderTarget(y: y, frames: frames, from: from) }
@@ -214,7 +222,6 @@ private final class StubFeature: ToggleFeature {
     let id = UUID().uuidString
     let title = "Stub"
     let systemImage = "circle"
-    let tint = Color.gray
     let isOn = false
     func setOn(_ on: Bool) {}
 }

@@ -13,7 +13,6 @@ struct ShortcutManager {
     var id: String { source.id }
     var title: String { source.title }
     var systemImage: String { source.systemImage }
-    var tint: Color { source.tint }
     var isOn: Bool { id == "keepDisplayOn" }
     func setOn(_ on: Bool) {}
 }

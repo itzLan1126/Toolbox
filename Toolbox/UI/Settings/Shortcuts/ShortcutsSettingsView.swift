@@ -12,7 +12,7 @@ struct ShortcutsSettingsView: View {
                     Label {
                         Text(feature.title)
                     } icon: {
-                        Image(systemName: feature.systemImage).foregroundStyle(feature.tint)
+                        FeatureIcon(feature: feature)
                     }
                 }
             }

@@ -8,6 +8,7 @@ final class KeepAwakeTests: XCTestCase {
         let feature = KeepAwakeFeature(defaults: try preferences(), power: PowerSource(detect: { result }))
         XCTAssertThrowsError(try feature.prepareDevice(for: .always))
         XCTAssertEqual(feature.current, .never)
+        XCTAssertFalse(feature.isActive)
         result = .desktop
         try feature.prepareDevice(for: .always)
         XCTAssertEqual(feature.options, [.never, .always])
@@ -229,6 +230,7 @@ final class KeepAwakeTests: XCTestCase {
             feature.select(mode)
             try await wait { !feature.isApplying }
             XCTAssertEqual(feature.current, mode)
+            XCTAssertTrue(feature.isActive)
         }
         XCTAssertEqual(alerts.count, 0)
         try await client.applySleep(.stop)

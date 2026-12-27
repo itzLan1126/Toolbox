@@ -140,9 +140,9 @@ private final class FakeSelection: SelectionFeature {
     let id: String
     let title = "Fake"
     let systemImage = "circle"
-    let tint = Color.gray
     let options = [Option.a, .b]
     private(set) var current = Option.a
+    let isActive = false
     var isApplying = false
 
     init(id: String) { self.id = id }

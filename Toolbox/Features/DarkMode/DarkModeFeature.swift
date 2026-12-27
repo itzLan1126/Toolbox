@@ -6,7 +6,6 @@ final class DarkModeFeature: ToggleFeature {
     let id = "darkMode"
     let title = String(localized: "Dark Mode")
     let systemImage = "moon.fill"
-    let tint = Color.purple
 
     private let read: () -> Bool
     private let write: (Bool) -> Void

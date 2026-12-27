@@ -5,7 +5,6 @@ final class HiddenFilesFeature: ToggleFeature {
     let id = "hiddenFiles"
     let title = String(localized: "Show Hidden Files")
     let systemImage = "eye.fill"
-    let tint = Color.indigo
 
     private static let key = "AppleShowAllFiles" as CFString
     private let finder: CFString

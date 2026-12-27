@@ -5,7 +5,6 @@ final class CleaningModeFeature: ToggleFeature {
     let id = "cleaningMode"
     let title = String(localized: "Cleaning Mode")
     let systemImage = "sparkles"
-    let tint = Color.teal
     let requiredPermissions: [Permission] = [.accessibility]
     let closesMenu = true
 

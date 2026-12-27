@@ -26,7 +26,7 @@ Also:
 - Choose which features appear in the menu bar and drag to reorder them, in **Settings → Features**
 
 <p align="center">
-  <img src=".github/img/en/settings-features.png" height="380" alt="Features settings">
+  <img src=".github/img/en/settings-features.png" height="410" alt="Features settings">
 </p>
 
 ## Install

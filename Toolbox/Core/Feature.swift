@@ -11,7 +11,6 @@ protocol Feature: AnyObject, Observable {
     var id: String { get }
     var title: String { get }
     var systemImage: String { get }
-    var tint: Color { get }
     var requiredPermissions: [Permission] { get }
 }
 
@@ -34,6 +33,7 @@ protocol SelectionFeature: Feature {
     associatedtype Option: SelectionOption
     var options: [Option] { get }
     var current: Option { get }
+    var isActive: Bool { get }
     var isApplying: Bool { get }
     func select(_ option: Option)
 }

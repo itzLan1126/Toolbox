@@ -46,7 +46,7 @@ private final class MenuHighlight {
     var isOn = false
 }
 
-/// A neutral highlight, as in Control Center, keeps the switch's accent color readable; the standard one is the same color.
+/// A neutral highlight, as in Control Center, keeps the icon's accent color readable; the standard one is the same color.
 private struct MenuRowStyle: ViewModifier {
     let highlight: MenuHighlight
 
@@ -55,11 +55,13 @@ private struct MenuRowStyle: ViewModifier {
             .font(Font(NSFont.menuFont(ofSize: 0)))
             .lineLimit(1)
             .padding(.horizontal, 14)
-            .frame(minWidth: 230, maxWidth: .infinity)
-            .frame(height: 26)
+            .frame(maxWidth: .infinity)
+            // The height of a standard menu item; icons make their rows taller.
+            .frame(minHeight: 24)
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(highlight.isOn ? Color(nsColor: .secondarySystemFill) : .clear)
+                    // Matches the highlight in the system Wi-Fi menu; the system fill colors are lighter.
+                    .fill(highlight.isOn ? Color.primary.opacity(0.17) : .clear)
                     .padding(.horizontal, 5)
             }
     }
@@ -73,15 +75,22 @@ private struct MenuRowStyle: ViewModifier {
 struct FeatureMenuRow: View {
     let feature: any ToggleFeature
     let action: () -> Void
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         HStack(spacing: 8) {
-            FeatureMenuLabel(feature: feature, shortcut: ShortcutManager.shared.label(for: feature.id))
-            // Clicks land on the whole row; only VoiceOver presses the switch itself.
-            Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in action() }))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .labelsHidden()
+            FeatureMenuIcon(systemImage: feature.systemImage, isOn: feature.isOn)
+                // Clicks land on the whole row; only VoiceOver presses the switch itself.
+                .accessibilityRepresentation {
+                    Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in action() }))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            FeatureMenuLabel(feature: feature)
+            // With the graphite accent, on and off are both gray.
+            if feature.isOn && (differentiateWithoutColor || NSColor.currentControlTint == .graphiteControlTint) {
+                Image(systemName: "checkmark").accessibilityHidden(true)
+            }
         }
     }
 }
@@ -91,7 +100,8 @@ struct SelectionMenuRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            FeatureMenuLabel(feature: feature, shortcut: ShortcutManager.shared.label(for: feature.id))
+            FeatureMenuIcon(systemImage: feature.systemImage, isOn: feature.isActive)
+            FeatureMenuLabel(feature: feature)
             Group {
                 Text(feature.current.title)
                 // Matches the size and weight of the arrow AppKit draws for standard submenu items.
@@ -105,19 +115,36 @@ struct SelectionMenuRow: View {
     }
 }
 
-private struct FeatureMenuLabel: View {
-    let feature: any Feature
-    let shortcut: String?
+struct FeatureMenuIcon: View {
+    let systemImage: String
+    let isOn: Bool
+    @Environment(\.self) private var environment
 
     var body: some View {
-        Image(systemName: feature.systemImage)
-            .foregroundStyle(feature.tint)
-            .frame(width: 18)
-            .accessibilityHidden(true)
+        Image(systemName: systemImage)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(isOn ? Self.symbolColor(on: Color.accentColor.resolve(in: environment)) : .primary)
+            .frame(width: 26, height: 26)
+            .background(isOn ? Color.accentColor : .primary.opacity(0.15), in: Circle())
+            // Makes the row 32 pt tall, as in the system Wi-Fi menu.
+            .padding(.vertical, 3)
+    }
+
+    /// White, unless its contrast is below the 3:1 that WCAG asks of icons, as on a yellow accent.
+    static func symbolColor(on fill: Color.Resolved) -> Color {
+        let luminance = 0.2126 * fill.linearRed + 0.7152 * fill.linearGreen + 0.0722 * fill.linearBlue
+        return 1.05 / (luminance + 0.05) >= 3 ? .white : .black
+    }
+}
+
+private struct FeatureMenuLabel: View {
+    let feature: any Feature
+
+    var body: some View {
         Text(feature.title)
             .accessibilityHidden(true)
         Spacer(minLength: 16)
-        if let shortcut {
+        if let shortcut = ShortcutManager.shared.label(for: feature.id) {
             Text(shortcut).foregroundStyle(.secondary)
         }
     }

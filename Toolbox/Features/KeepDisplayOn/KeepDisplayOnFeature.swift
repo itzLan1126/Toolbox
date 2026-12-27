@@ -7,7 +7,6 @@ final class KeepDisplayOnFeature: ToggleFeature {
     let id = "keepDisplayOn"
     let title = String(localized: "Keep Display On")
     let systemImage = "sun.max.fill"
-    let tint = Color.orange
 
     private let defaults: UserDefaults
     private let createAssertion: () -> IOPMAssertionID?

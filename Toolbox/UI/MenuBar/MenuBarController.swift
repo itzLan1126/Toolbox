@@ -59,6 +59,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @discardableResult
     func updateMenu(with features: [any Feature]) -> NSMenu {
+        menu.minimumWidth = 260
         menu.items = features.map(featureItem)
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         addCommand(String(localized: "Settings…"), key: ",", target: self, action: #selector(openSettings))
@@ -146,10 +147,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// Keeps an open menu's switches in color and its appearance current.
+/// Keeps an open menu's window key and its appearance current.
 ///
-/// Switches draw their accent color only in a key window, and a menu's window becomes key only if the app
-/// already has one. A nonactivating panel provides it without taking focus from the frontmost app.
+/// A menu's window becomes key only if the app already has a key window. A nonactivating panel provides it
+/// without taking focus from the frontmost app.
 private final class MenuTrackingPanel: NSPanel {
     private var appearanceObservation: NSKeyValueObservation?
 

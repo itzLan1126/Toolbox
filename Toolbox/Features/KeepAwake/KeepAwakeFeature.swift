@@ -29,11 +29,11 @@ final class KeepAwakeFeature: SelectionFeature {
     let id = "keepAwake"
     let title = String(localized: "Keep Awake")
     let systemImage = "cup.and.saucer.fill"
-    let tint = Color.brown
     private let power: PowerSource
     private var device: PowerSource.Device
     var options: [AwakeMode] { device == .desktop ? [.never, .always] : AwakeMode.allCases }
     private(set) var current = AwakeMode.never
+    var isActive: Bool { current != .never }
     private(set) var isApplying = false
 
     private enum Issue { case failed, service, conflict }
