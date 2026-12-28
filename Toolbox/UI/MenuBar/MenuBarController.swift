@@ -89,8 +89,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func selectionItem(_ feature: any SelectionFeature) -> NSMenuItem {
         let item = MenuRowView.item(feature.title, row: SelectionMenuRow(feature: feature), action: nil)
-        // AppKit hides the row of an item with a submenu from VoiceOver, so the item needs its own title.
-        item.setAccessibilityTitle(feature.title)
+        // AppKit hides the row of an item with a submenu from VoiceOver, so the title also gives the current value.
+        item.setAccessibilityTitle("\(feature.title), \(feature.current.title)")
         item.submenu = SelectionMenu(feature)
         return item
     }

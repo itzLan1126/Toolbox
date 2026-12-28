@@ -47,7 +47,7 @@ final class SelectionMenuTests: XCTestCase {
     @MainActor func testRowSubmenuUsesTheOptionsOfItsOwnFeature() async throws {
         let features = [FakeSelection(id: "first"), FakeSelection(id: "second")]
         let menu = MenuBarController().updateMenu(with: features)
-        XCTAssertEqual(menu.items[1].accessibilityTitle(), "Fake")
+        XCTAssertEqual(menu.items[1].accessibilityTitle(), "Fake, A")
         let submenu = try XCTUnwrap(menu.items[1].submenu as? SelectionMenu)
         submenu.menuNeedsUpdate(submenu)
         XCTAssertEqual(submenu.items.map(\.title), ["A", "B"])

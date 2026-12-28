@@ -124,9 +124,8 @@ struct SelectionMenuRow: View {
             }
             .foregroundStyle(.secondary)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(feature.title)
-        .accessibilityValue(feature.current.title)
+        // The menu item's title describes the row.
+        .accessibilityHidden(true)
     }
 }
 
