@@ -9,7 +9,7 @@
 A menu bar toolbox for macOS.
 
 <p align="center">
-  <img src=".github/img/en/menu-bar-panel.png" height="272" alt="Toolbox menu bar panel">
+  <img src=".github/img/en/menu-bar-panel.png" height="298" alt="Toolbox menu bar panel">
 </p>
 
 ## Features
