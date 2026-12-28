@@ -105,6 +105,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 feature.setOn(on)
             }
         }
+        item.setAccessibilityTitle("")
         item.view = MenuRowView(FeatureMenuRow(feature: feature, action: action), action: action)
         return item
     }
@@ -116,6 +117,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { _ = NSApp.sendAction(selector, to: target, from: nil) }
         }
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.setAccessibilityTitle("")
         item.view = MenuRowView(CommandMenuRow(title: title, shortcut: "⌘" + key.uppercased(), action: action), action: action)
         menu.addItem(item)
 

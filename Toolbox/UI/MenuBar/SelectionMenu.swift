@@ -32,6 +32,7 @@ final class SelectionMenu: NSMenu, NSMenuDelegate {
                 cancelTracking()
                 DispatchQueue.main.async { feature.select(option) }
             }
+            item.setAccessibilityTitle("")
             item.view = MenuRowView(OptionMenuRow(
                 title: option.title, isSelected: item.state == .on, isEnabled: item.isEnabled, action: action
             ), action: action)
