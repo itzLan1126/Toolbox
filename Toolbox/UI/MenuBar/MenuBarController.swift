@@ -6,7 +6,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let settings = SettingsStore()
     private var statusItem: NSStatusItem?
     private let menu = NSMenu()
-    private let trackingPanel = MenuTrackingPanel()
+    private var appearanceObservation: NSKeyValueObservation?
     private var isPickerOpen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -37,12 +37,12 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         isPickerOpen = true
         menu.cancelTracking()
         @MainActor func presentPicker() {
-            trackingPanel.begin()
+            followAppearance()
             let picker = SelectionMenu(feature, showsTitle: true)
             // The status button can be dark even when the system is light.
             picker.appearance = NSApp.effectiveAppearance
             picker.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 5), in: button)
-            trackingPanel.end()
+            appearanceObservation = nil
             isPickerOpen = false
         }
 
@@ -69,11 +69,11 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         FeatureRegistry.keepAwake.resumeAfterApproval()
-        trackingPanel.begin()
+        followAppearance()
     }
 
     func menuDidClose(_ menu: NSMenu) {
-        trackingPanel.end()
+        appearanceObservation = nil
     }
 
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
@@ -88,14 +88,14 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func selectionItem(_ feature: any SelectionFeature) -> NSMenuItem {
-        let item = NSMenuItem(title: feature.title, action: nil, keyEquivalent: "")
-        item.view = MenuRowView(SelectionMenuRow(feature: feature))
+        let item = MenuRowView.item(feature.title, row: SelectionMenuRow(feature: feature), action: nil)
+        // AppKit hides the row of an item with a submenu from VoiceOver, so the item needs its own title.
+        item.setAccessibilityTitle(feature.title)
         item.submenu = SelectionMenu(feature)
         return item
     }
 
     private func toggleItem(_ feature: any ToggleFeature) -> NSMenuItem {
-        let item = NSMenuItem(title: feature.title, action: nil, keyEquivalent: "")
         let action = { [menu] in
             let on = !feature.isOn
             if feature.closesMenu && on {
@@ -105,9 +105,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 feature.setOn(on)
             }
         }
-        item.setAccessibilityTitle("")
-        item.view = MenuRowView(FeatureMenuRow(feature: feature, action: action), action: action)
-        return item
+        return MenuRowView.item(feature.title, row: FeatureMenuRow(feature: feature, action: action), action: action)
     }
 
     /// An item with a custom view swallows its key equivalent without sending the action, so a hidden standard item handles it.
@@ -116,10 +114,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.cancelTracking()
             DispatchQueue.main.async { _ = NSApp.sendAction(selector, to: target, from: nil) }
         }
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.setAccessibilityTitle("")
-        item.view = MenuRowView(CommandMenuRow(title: title, shortcut: "⌘" + key.uppercased(), action: action), action: action)
-        menu.addItem(item)
+        let row = CommandMenuRow(title: title, shortcut: "⌘" + key.uppercased(), action: action)
+        menu.addItem(MenuRowView.item(title, row: row, action: action))
 
         let shortcutItem = NSMenuItem(title: title, action: selector, keyEquivalent: key)
         shortcutItem.target = target
@@ -145,23 +141,9 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.orderFrontRegardless()
         }
     }
-}
 
-/// Keeps an open menu's window key and its appearance current.
-///
-/// A menu's window becomes key only if the app already has a key window. A nonactivating panel provides it
-/// without taking focus from the frontmost app.
-private final class MenuTrackingPanel: NSPanel {
-    private var appearanceObservation: NSKeyValueObservation?
-
-    init() {
-        super.init(contentRect: .zero, styleMask: .nonactivatingPanel, backing: .buffered, defer: true)
-    }
-
-    override var canBecomeKey: Bool { true }
-
-    func begin() {
-        makeKeyAndOrderFront(nil)
+    /// AppKit keeps an open menu in the appearance it opened with.
+    private func followAppearance() {
         appearanceObservation = NSApp.observe(\.effectiveAppearance) { app, _ in
             MainActor.assumeIsolated {
                 // Native items (including separators) have no NSMenuItem.view. Update the
@@ -172,11 +154,6 @@ private final class MenuTrackingPanel: NSPanel {
                 }
             }
         }
-    }
-
-    func end() {
-        appearanceObservation = nil
-        orderOut(nil)
     }
 
     // AppKit pins the opening appearance on several containers inside the popup.

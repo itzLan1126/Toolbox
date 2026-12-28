@@ -24,18 +24,15 @@ final class SelectionMenu: NSMenu, NSMenuDelegate {
 
     private func optionItems(for feature: some SelectionFeature) -> [NSMenuItem] {
         feature.options.map { option in
-            let item = NSMenuItem(title: option.title, action: nil, keyEquivalent: "")
-            item.state = option == feature.current ? .on : .off
-            item.isEnabled = !feature.isApplying
-            let action = { [weak self, weak item] in
-                guard let self, let item, item.isEnabled else { return }
-                cancelTracking()
+            let isSelected = option == feature.current
+            let action: (() -> Void)? = feature.isApplying ? nil : { [weak self] in
+                self?.cancelTracking()
                 DispatchQueue.main.async { feature.select(option) }
             }
-            item.setAccessibilityTitle("")
-            item.view = MenuRowView(OptionMenuRow(
-                title: option.title, isSelected: item.state == .on, isEnabled: item.isEnabled, action: action
-            ), action: action)
+            let row = OptionMenuRow(title: option.title, isSelected: isSelected, action: action)
+            let item = MenuRowView.item(option.title, row: row, action: action)
+            item.state = isSelected ? .on : .off
+            item.isEnabled = action != nil
             return item
         }
     }

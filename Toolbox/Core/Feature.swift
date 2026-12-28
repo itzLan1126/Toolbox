@@ -11,12 +11,12 @@ protocol Feature: AnyObject, Observable {
     var id: String { get }
     var title: String { get }
     var systemImage: String { get }
+    var isOn: Bool { get }
     var requiredPermissions: [Permission] { get }
 }
 
 @MainActor
 protocol ToggleFeature: Feature {
-    var isOn: Bool { get }
     /// Calling it with the current state must be harmless.
     func setOn(_ on: Bool)
     /// Shortcuts invert the current state, which may differ from the displayed value.
@@ -33,7 +33,6 @@ protocol SelectionFeature: Feature {
     associatedtype Option: SelectionOption
     var options: [Option] { get }
     var current: Option { get }
-    var isActive: Bool { get }
     var isApplying: Bool { get }
     func select(_ option: Option)
 }

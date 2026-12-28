@@ -19,7 +19,16 @@ final class MenuRowView: NSView {
         }
     }
 
-    init(_ row: some View, action: (() -> Void)? = nil) {
+    /// Makes a menu item that shows `row`. Without an action, the row leaves clicks and Return/Space to the menu.
+    static func item(_ title: String, row: some View, action: (() -> Void)?) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        // The row has its own accessibility label.
+        item.setAccessibilityTitle("")
+        item.view = MenuRowView(row, action: action)
+        return item
+    }
+
+    private init(_ row: some View, action: (() -> Void)?) {
         self.action = action
         super.init(frame: .zero)
         let host = NSHostingView(rootView: row.modifier(MenuRowStyle(highlight: highlight)))
@@ -85,7 +94,7 @@ struct FeatureMenuRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            FeatureMenuIcon(systemImage: feature.systemImage, isOn: feature.isOn)
+            FeatureMenuIcon(feature: feature)
                 // Clicks land on the whole row; only VoiceOver presses the switch itself.
                 .accessibilityRepresentation {
                     Toggle(feature.title, isOn: Binding(get: { feature.isOn }, set: { _ in action() }))
@@ -106,7 +115,7 @@ struct SelectionMenuRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            FeatureMenuIcon(systemImage: feature.systemImage, isOn: feature.isActive)
+            FeatureMenuIcon(feature: feature)
             FeatureMenuLabel(feature: feature)
             Group {
                 Text(feature.current.title)
@@ -122,12 +131,12 @@ struct SelectionMenuRow: View {
 }
 
 struct FeatureMenuIcon: View {
-    let systemImage: String
-    let isOn: Bool
+    let feature: any Feature
     @Environment(\.self) private var environment
 
     var body: some View {
-        Image(systemName: systemImage)
+        let isOn = feature.isOn
+        Image(systemName: feature.systemImage)
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(isOn ? Self.symbolColor(on: Color.accentColor.resolve(in: environment)) : .primary)
             .frame(width: 26, height: 26)
@@ -159,8 +168,8 @@ private struct FeatureMenuLabel: View {
 struct OptionMenuRow: View {
     let title: String
     let isSelected: Bool
-    let isEnabled: Bool
-    let action: () -> Void
+    /// `nil` disables the option.
+    let action: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 5) {
@@ -171,12 +180,12 @@ struct OptionMenuRow: View {
             Text(title)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(isEnabled ? .primary : .tertiary)
+        .foregroundStyle(action == nil ? .tertiary : .primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { action() }
-        .disabled(!isEnabled)
+        .accessibilityAction { action?() }
+        .disabled(action == nil)
     }
 }
 

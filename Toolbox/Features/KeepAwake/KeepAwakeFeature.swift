@@ -33,7 +33,7 @@ final class KeepAwakeFeature: SelectionFeature {
     private var device: PowerSource.Device
     var options: [AwakeMode] { device == .desktop ? [.never, .always] : AwakeMode.allCases }
     private(set) var current = AwakeMode.never
-    var isActive: Bool { current != .never }
+    var isOn: Bool { current != .never }
     private(set) var isApplying = false
 
     private enum Issue { case failed, service, conflict }
