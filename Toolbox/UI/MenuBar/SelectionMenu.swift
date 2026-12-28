@@ -24,15 +24,13 @@ final class SelectionMenu: NSMenu, NSMenuDelegate {
 
     private func optionItems(for feature: some SelectionFeature) -> [NSMenuItem] {
         feature.options.map { option in
-            let item = NSMenuItem(title: option.title, action: #selector(selectOption(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = { feature.select(option) } as @MainActor () -> Void
+            let item = NSMenuItem(title: option.title, action: nil, keyEquivalent: "")
             item.state = option == feature.current ? .on : .off
             item.isEnabled = !feature.isApplying
             let action = { [weak self, weak item] in
                 guard let self, let item, item.isEnabled else { return }
                 cancelTracking()
-                selectOption(item)
+                DispatchQueue.main.async { feature.select(option) }
             }
             item.view = MenuRowView(OptionMenuRow(
                 title: option.title, isSelected: item.state == .on, isEnabled: item.isEnabled, action: action
@@ -43,11 +41,5 @@ final class SelectionMenu: NSMenu, NSMenuDelegate {
 
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
         MenuRowView.highlight(item, in: menu)
-    }
-
-    @objc private func selectOption(_ sender: NSMenuItem) {
-        if let select = sender.representedObject as? @MainActor () -> Void {
-            DispatchQueue.main.async { select() }
-        }
     }
 }
