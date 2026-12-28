@@ -196,18 +196,6 @@ private struct ReorderDrop: DropDelegate {
     func performDrop(info: DropInfo) -> Bool { perform(info) }
 }
 
-private struct FeatureIcon: View {
-    let feature: any Feature
-
-    var body: some View {
-        Image(systemName: feature.systemImage)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(feature.tint)
-            .frame(width: 24, height: 24)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(feature.tint.opacity(0.16)))
-    }
-}
-
 #Preview {
     FeaturesSettingsView()
         .environment(SettingsStore())

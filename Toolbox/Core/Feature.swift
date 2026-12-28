@@ -11,13 +11,12 @@ protocol Feature: AnyObject, Observable {
     var id: String { get }
     var title: String { get }
     var systemImage: String { get }
-    var tint: Color { get }
+    var isOn: Bool { get }
     var requiredPermissions: [Permission] { get }
 }
 
 @MainActor
 protocol ToggleFeature: Feature {
-    var isOn: Bool { get }
     /// Calling it with the current state must be harmless.
     func setOn(_ on: Bool)
     /// Shortcuts invert the current state, which may differ from the displayed value.

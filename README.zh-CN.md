@@ -9,7 +9,7 @@
 一款 macOS 菜单栏工具箱。
 
 <p align="center">
-  <img src=".github/img/zh-CN/menu-bar-panel.png" height="272" alt="Toolbox 菜单栏面板">
+  <img src=".github/img/zh-CN/menu-bar-panel.png" height="298" alt="Toolbox 菜单栏面板">
 </p>
 
 ## 功能
@@ -26,7 +26,7 @@
 - 选择哪些功能显示在菜单栏，并拖动调整顺序（**设置 → 功能**）
 
 <p align="center">
-  <img src=".github/img/zh-CN/settings-features.png" height="380" alt="功能设置">
+  <img src=".github/img/zh-CN/settings-features.png" height="410" alt="功能设置">
 </p>
 
 ## 安装

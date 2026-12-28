@@ -47,20 +47,35 @@ final class SelectionMenuTests: XCTestCase {
     @MainActor func testRowSubmenuUsesTheOptionsOfItsOwnFeature() async throws {
         let features = [FakeSelection(id: "first"), FakeSelection(id: "second")]
         let menu = MenuBarController().updateMenu(with: features)
+        XCTAssertEqual(menu.items[1].accessibilityTitle(), "Fake, A")
         let submenu = try XCTUnwrap(menu.items[1].submenu as? SelectionMenu)
         submenu.menuNeedsUpdate(submenu)
         XCTAssertEqual(submenu.items.map(\.title), ["A", "B"])
         XCTAssertEqual(submenu.items.map(\.state), [.on, .off])
 
-        submenu.performActionForItem(at: 1)
-        let deadline = ContinuousClock.now + .seconds(10)
-        while features[1].current != .b && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        let pressReturn = { (index: Int) in
+            submenu.menu(submenu, willHighlight: submenu.items[index])
+            let rows = submenu.items.compactMap { $0.view as? MenuRowView }
+            XCTAssertEqual(rows.map(\.isHighlighted), submenu.items.indices.map { $0 == index })
+            rows[index].keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+            )))
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try await pressReturn(1)
         XCTAssertEqual(features.map(\.current), [.a, .b])
 
         features[1].isApplying = true
         submenu.menuNeedsUpdate(submenu)
         XCTAssertEqual(submenu.items.map(\.state), [.off, .on])
         XCTAssertFalse(submenu.items.contains(where: \.isEnabled))
+        try await pressReturn(0)
+        XCTAssertEqual(features[1].current, .b)
+        features[1].isApplying = false
+        submenu.menuNeedsUpdate(submenu)
+        try await pressReturn(0)
+        XCTAssertEqual(features[1].current, .a)
     }
 
     @MainActor func testMainMenuAndShortcutPickerFollowAppearanceWhileOpen() async {
@@ -107,7 +122,6 @@ final class SelectionMenuTests: XCTestCase {
         RunLoop.main.add(timer, forMode: .eventTracking)
     }
 
-    // Native separators and picker options aren't exposed through NSMenuItem.view.
     @MainActor private static func assertAppearance(_ view: NSView, matches name: NSAppearance.Name) {
         XCTAssertEqual(view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]), name, "\(type(of: view))")
         // SwiftUI updates the hosted controls on a later render pass.
@@ -140,9 +154,9 @@ private final class FakeSelection: SelectionFeature {
     let id: String
     let title = "Fake"
     let systemImage = "circle"
-    let tint = Color.gray
     let options = [Option.a, .b]
     private(set) var current = Option.a
+    let isOn = false
     var isApplying = false
 
     init(id: String) { self.id = id }
