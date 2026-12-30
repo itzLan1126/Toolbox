@@ -61,6 +61,17 @@ private final class MenuHighlight {
     var isOn = false
 }
 
+private struct MenuFill<S: Shape>: View {
+    let shape: S
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        shape
+            .fill(Color(nsColor: .secondarySystemFill))
+            .blendMode(colorScheme == .dark ? .plusLighter : .plusDarker)
+    }
+}
+
 /// A neutral highlight, as in Control Center, keeps the icon's accent color readable; the standard one is the same color.
 private struct MenuRowStyle: ViewModifier {
     let highlight: MenuHighlight
@@ -74,10 +85,10 @@ private struct MenuRowStyle: ViewModifier {
             // The height of a standard menu item; icons make their rows taller.
             .frame(minHeight: 24)
             .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    // Matches the highlight in the system Wi-Fi menu; the system fill colors are lighter.
-                    .fill(highlight.isOn ? Color.primary.opacity(0.17) : .clear)
-                    .padding(.horizontal, 5)
+                if highlight.isOn {
+                    MenuFill(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                        .padding(.horizontal, 5)
+                }
             }
     }
 
@@ -139,7 +150,9 @@ struct FeatureMenuIcon: View {
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(isOn ? Self.symbolColor(on: Color.accentColor.resolve(in: environment)) : .primary)
             .frame(width: 26, height: 26)
-            .background(isOn ? Color.accentColor : .primary.opacity(0.15), in: Circle())
+            .background {
+                if isOn { Circle().fill(Color.accentColor) } else { MenuFill(shape: Circle()) }
+            }
             // Makes the row 32 pt tall, as in the system Wi-Fi menu.
             .padding(.vertical, 3)
     }
